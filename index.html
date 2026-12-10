@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi des notes · BUT TC</title>
+<meta name="claude:search" content="Suivi de notes TOMUSS pour le BUT Techniques de commercialisation : moyenne générale, moyennes par compétence, dernières notes, écart à la moyenne de la promotion et classements. Import par favori de navigateur, données conservées dans le navigateur. Outil indépendant, non officiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan : fond bleu-gris froid, carte héros bleu nuit, bleu = toi, gris = promo, rouge = en dessous.
+   Mise en page : en-tête, héros, notes clés, matières en cartes, stats, évolution, fil des notes, à venir. */
+:root{
+  --bg:#f0f3f8; --surface:#ffffff; --surface2:#f5f7fb; --ink:#0d1626; --ink2:#4a566b; --ink3:#76829a;
+  --line:#e0e6ee; --me:#1d5fb4; --me-soft:#e7f0fc; --neg:#d93a3b; --neg-soft:#fdeaea; --promo:#8c98ab;
+  --good:#0a7a1e; --good-soft:#e5f5e8; --warn:#9a6200; --warn-soft:#fff2d4;
+  --hero1:#14284b; --hero2:#14284b;
+  --shadow:0 1px 2px rgba(13,22,38,.04);
+  --display:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#080c14; --surface:#111826; --surface2:#172033; --ink:#e8eef9; --ink2:#9ba8bd; --ink3:#6b7990;
+    --line:#222e44; --me:#3b8ff0; --me-soft:#12284a; --neg:#ec6465; --neg-soft:#3a1b20; --promo:#66748a;
+    --good:#53c556; --good-soft:#12301a; --warn:#e8b04a; --warn-soft:#38290e; --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#080c14; --surface:#111826; --surface2:#172033; --ink:#e8eef9; --ink2:#9ba8bd; --ink3:#6b7990;
+  --line:#222e44; --me:#3b8ff0; --me-soft:#12284a; --neg:#ec6465; --neg-soft:#3a1b20; --promo:#66748a;
+  --good:#53c556; --good-soft:#12301a; --warn:#e8b04a; --warn-soft:#38290e; --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+h2,h3{text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--me);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 56px}
+.err{padding:40px 0;color:var(--neg)}
+#tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:260px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.4;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#tip b{font-weight:600;display:block;font-size:13px}
+#tip .r{display:flex;justify-content:space-between;gap:14px}
+#tip .m{opacity:.7}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:22px 0 14px}
+.brand{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.01em;line-height:1}
+.brand small{display:block;font-family:var(--body);font-weight:500;font-size:12.5px;letter-spacing:0;color:var(--ink2);margin-top:6px}
+.stamp{font-size:12.5px;color:var(--ink2);text-align:right}
+.stamp b{color:var(--ink);font-weight:600}
+.nav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 -16px 14px;padding-left:16px;padding-right:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 14px;font-size:13.5px;font-weight:500;cursor:pointer;color:var(--ink2)}
+.nav button:hover{color:var(--ink);border-color:var(--ink3)}
+</style>
+
+<style>
+.stamp .acts[hidden]{display:none}
+.stamp .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.stamp .acts .chip{font-size:12.5px;padding:5px 12px}
+.stamp .acts .chip.hot{background:var(--me);color:#fff;border-color:var(--me)}
+.onb{margin:8px 0 0}
+.onb .panel{padding:22px}
+.onb h2{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.02em;line-height:1.15}
+.onb .lead{color:var(--ink2);font-size:14.5px;margin:8px 0 18px;max-width:62ch}
+.onb ol{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.onb li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;align-items:start}
+.onb li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--me-soft);color:var(--me);font-family:var(--display);font-weight:700;display:grid;place-items:center;font-size:15px}
+.onb li b{font-weight:650;font-size:14.5px}
+.onb li p{color:var(--ink2);font-size:13.5px;margin-top:2px}
+.onb .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.bm{display:inline-flex;align-items:center;gap:7px;background:var(--me);color:#fff;text-decoration:none;border-radius:6px;padding:8px 16px;font-weight:650;font-size:14px;cursor:grab;box-shadow:var(--shadow)}
+.onb textarea{width:100%;min-height:74px;border:1px dashed var(--ink3);border-radius:12px;background:var(--surface2);color:var(--ink);font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;resize:vertical;margin-top:8px}
+.onb .priv{margin-top:16px;font-size:12.5px;color:var(--ink3);max-width:70ch}
+.onb .fail{color:var(--neg);font-size:13px;margin-top:8px;font-weight:600}
+.onb details{margin-top:10px;font-size:13px;color:var(--ink2)}
+.onb summary{cursor:pointer;font-weight:600}
+.onb details p{margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<header class="top">
+  <div class="brand">Suivi des notes<small id="subtitle">BUT Techniques de commercialisation</small></div>
+  <div class="stamp"><div id="stamp"></div><div class="acts" id="acts" hidden><button type="button" class="chip" id="b-upd">Mettre à jour</button><button type="button" class="chip" id="b-cp">Copier les données</button></div></div>
+</header>
+<div id="toast" role="status" aria-live="polite"></div>
+<section id="onb" class="onb" hidden aria-label="Importer les notes"></section>
+<div id="board" hidden>
+
+<style>
+.hero{border-radius:10px;color:#fff;background:var(--hero1);padding:26px 24px;display:grid;gap:22px;grid-template-columns:1fr}
+@media (min-width:860px){.hero{grid-template-columns:1.05fr 1fr;padding:30px 32px;gap:36px}}
+.hero .lab{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;font-weight:600}
+.hero .big{display:flex;align-items:baseline;gap:8px;margin:10px 0 12px}
+.hero .big b{font-family:var(--display);font-weight:700;font-size:clamp(64px,13vw,104px);letter-spacing:-.03em;line-height:.9}
+.hero .big span{font-size:22px;opacity:.7;font-weight:500}
+.hero .vs{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:5px 12px;font-weight:600;font-size:14px}
+.pill.up{background:rgba(83,197,86,.18);color:#8be58f}
+.pill.down{background:rgba(236,100,101,.2);color:#ffadae}
+.hero .note{font-size:13px;opacity:.78;max-width:46ch}
+.hero .rows{display:grid;gap:9px;align-content:start}
+.hero .rows h3{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;font-weight:600;margin-bottom:2px}
+.hr{display:grid;grid-template-columns:152px 1fr 56px;align-items:center;gap:10px;font-size:13px}
+.hr .c{opacity:.85;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr .t{position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.14)}
+.hr .t i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#7db6ff}
+.hr .t i.prov{background:repeating-linear-gradient(135deg,#7db6ff 0 5px,rgba(125,182,255,.45) 5px 8px)}
+.hr .t u{position:absolute;top:-3px;bottom:-3px;width:2px;background:rgba(255,255,255,.7)}
+.hr .v{text-align:right;font-weight:600}
+.hero .legend{font-size:11.5px;opacity:.65;margin-top:2px}
+
+.hero .right{align-self:center}
+.hero .right .ues{margin-top:0}
+.hero .ues{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.hero .ue{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:10px 12px;min-width:0}
+.hero .ue.off{opacity:.6}
+.hero .un{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.8}
+.hero .uv{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:-.03em;line-height:1.1;margin:2px 0}
+.hero .us{font-size:11.5px;opacity:.85;line-height:1.3}
+.hero .us .u{color:#8be58f;font-weight:700}
+.hero .us .dn{color:#ffadae;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow)}
+.tile .k{font-size:12.5px;color:var(--ink2);font-weight:500}
+.tile .v{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.03em;line-height:1.05;margin:6px 0 4px}
+.tile .v small{font-family:var(--body);font-weight:500;font-size:15px;color:var(--ink2);letter-spacing:0}
+.tile .s{font-size:12.5px;color:var(--ink2)}
+
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:12px}
+.in{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow);border-top:3px solid var(--me)}
+.in.good{border-top-color:var(--good)}
+.in.warn{border-top-color:var(--neg)}
+.in .tag{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.in.good .tag{color:var(--good)}
+.in.warn .tag{color:var(--neg)}
+.in h3{font-size:15.5px;font-weight:650;margin:6px 0 6px;line-height:1.3}
+.in p{font-size:13.5px;color:var(--ink2)}
+</style>
+<section aria-label="Résumé">
+  <div class="hero" id="hero"></div>
+</section>
+<section class="sec" id="sec-derniere" style="margin-top:26px">
+  <h2>Dernières notes</h2>
+  <ul class="feed" id="feed"></ul>
+</section>
+
+<style>
+.sec{margin-top:40px;scroll-margin-top:60px}
+.sec>h2{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.02em}
+.sec>.sub{color:var(--ink2);font-size:13.5px;margin-top:4px;max-width:70ch}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:16px 0 14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 13px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink2)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctrl label{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:6px;cursor:pointer}
+.ctrl select{font:inherit;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--ink2);margin:2px 0 14px}
+.keys span{display:inline-flex;align-items:center;gap:7px}
+.k-bar{display:inline-block;width:22px;height:6px;border-radius:99px;background:var(--me)}
+.k-tick{display:inline-block;width:2px;height:12px;background:var(--ink2)}
+.k-d{display:inline-block;width:10px;height:10px;border-radius:50%}
+.ueh{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px}
+.ueh:first-child{margin-top:4px}
+.ueh b{font-family:var(--display);font-size:18px;font-weight:700}
+.ueh span{color:var(--ink2);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 16px 14px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden;min-width:0}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
+.card.hi::before{background:var(--me)}
+.card.mid::before{background:#e0a21a}
+.card.low::before{background:var(--neg)}
+.card.empty{background:transparent;box-shadow:none;border-style:dashed}
+.card .hd{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.card .code{display:inline-flex;gap:6px;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink2)}
+.card .code i{font-style:normal;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.card .code i.sae{background:var(--me-soft);border-color:transparent;color:var(--me)}
+.card h3{font-size:15px;font-weight:650;line-height:1.3;margin-top:5px}
+.card .avg{text-align:right;flex:none}
+.card .avg b{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:-.03em;line-height:1}
+.card .avg small{font-size:13px;color:var(--ink2);margin-left:2px}
+.card .avg .st{display:block;font-size:11.5px;font-weight:600;margin-top:4px;color:var(--ink2)}
+.card .avg .st.ok{color:var(--good)}
+.card .facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2);margin:10px 0 4px}
+.card .facts b{color:var(--ink);font-weight:600}
+.its{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:11px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:baseline;cursor:default;border-radius:8px}
+.it .n{font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.it .s{font-weight:700;font-size:15px;text-align:right}
+.it .s small{font-weight:500;color:var(--ink3);font-size:11.5px}
+.dl{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;min-width:46px;text-align:center}
+.dl.p{background:var(--me-soft);color:var(--me)}
+.dl.m{background:var(--neg-soft);color:var(--neg)}
+.dl.z{background:var(--surface2);color:var(--ink2)}
+.bar{grid-column:1/-1;position:relative;height:6px;border-radius:99px;background:var(--line);margin-top:3px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--me)}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink2);border-radius:1px}
+.it .m{grid-column:1/-1;font-size:11.5px;color:var(--ink3)}
+.pend{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink2)}
+.pend b{color:var(--ink);font-weight:600}
+.pend em{font-style:normal;color:var(--warn);font-weight:600}
+.empty .none{font-size:13px;color:var(--ink3);margin-top:8px}
+</style>
+
+<style>
+.two{display:grid;gap:14px;grid-template-columns:1fr;margin-top:16px}
+@media (min-width:900px){.two{grid-template-columns:1.15fr 1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.panel h3{font-size:16px;font-weight:650}
+.panel .sub{font-size:13px;color:var(--ink2);margin:3px 0 14px}
+.dv{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:10px;align-items:center;padding:3px 0;border-radius:6px}
+.dv .l{font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
+.dv .l small{display:block;color:var(--ink3);font-size:11px}
+.dv .tr{position:relative;height:18px}
+.dv .tr::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line)}
+.dv .tr i{position:absolute;top:2px;bottom:2px;border-radius:4px;background:var(--me)}
+.dv .tr i.n{background:var(--neg)}
+.dv .tr b{position:absolute;top:0;font-size:11.5px;font-weight:700;line-height:18px;white-space:nowrap}
+.dvx{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:10px;font-size:11px;color:var(--ink3);margin-bottom:4px}
+.dvx div{display:flex;justify-content:space-between}
+#scatter{width:100%}
+#scatter svg{display:block;max-width:100%;overflow:visible}
+.pod{display:grid;gap:16px;margin-top:0}
+.pod h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:700}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);border-radius:6px}
+.pr:first-of-type{border-top:0}
+.pr .a{font-size:13.5px;font-weight:550}
+.pr .a small{display:block;font-weight:400;color:var(--ink3);font-size:11.5px}
+.pr .b{text-align:right;font-weight:700;font-size:15px}
+.pr .b small{display:block;font-weight:500;color:var(--ink2);font-size:11.5px}
+.sim .tg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.sim .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.sim .row .q{font-size:13.5px}
+.sim .row .q small{display:block;color:var(--ink3);font-size:11.5px}
+.sim .row .need{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.02em;text-align:right;line-height:1}
+.sim .row .need small{display:block;font-family:var(--body);font-size:11.5px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-top:4px}
+.sim .fine{font-size:12px;color:var(--ink3);margin-top:8px}
+</style>
+<section class="sec" id="sec-stats">
+  <h2>Statistiques</h2>
+  <p class="sub">Chaque note est comparée à la moyenne de l'ensemble des étudiants de la promotion qui l'ont obtenue.</p>
+  <div class="two">
+    <div class="panel">
+      <h3>Écart à la moyenne de la promotion</h3>
+      <p class="sub">En points sur 20, du plus favorable au moins favorable.</p>
+      <div class="dvx"><span></span><div><span>en dessous</span><span>au-dessus</span></div></div>
+      <div id="dv"></div>
+    </div>
+    <div class="panel"><div class="pod" id="podium"></div></div>
+  </div>
+</section>
+
+
+<style>
+.feed{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.fi{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.fi .d{text-align:center;font-size:11.5px;color:var(--ink2);font-weight:600;line-height:1.15}
+.fi .d b{display:block;font-family:var(--display);font-size:22px;color:var(--ink);font-weight:700}
+.fi .w{min-width:0}
+.fi .w .a{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.fi .w .b{font-size:12px;color:var(--ink2)}
+.fi .sc{text-align:right}
+.fi .sc b{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.02em}
+.fi .sc small{color:var(--ink2);font-size:12px}
+.fi .sc .dl{display:inline-block;margin-left:6px;vertical-align:middle}
+.more{margin-top:10px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 16px;font-weight:500;cursor:pointer;color:var(--ink2)}
+@media (max-width:520px){.fi{grid-template-columns:48px minmax(0,1fr)}.fi .sc{grid-column:2;text-align:left}}
+</style>
+
+<style>
+.avn{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.avn .panel{padding:14px 16px}
+.avn h3{font-size:14px;font-weight:650;margin-bottom:8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.avn h3 span{color:var(--ink2);font-size:12px;font-weight:500}
+.sb{padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.sb:first-of-type{border-top:0}
+.sb .nm{font-weight:600}
+.sb .nm small{color:var(--ink3);font-weight:500;margin-right:4px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tg2{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;color:var(--ink2)}
+.tg2 em{font-style:normal;color:var(--ink3)}
+.sb .info{font-size:12px;color:var(--warn);margin-top:4px}
+.foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3);max-width:80ch}
+</style>
+</div>
+<p class="foot" id="foot"></p>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script type="application/json" id="seed">null</script>
+<script type="application/json" id="cat">{"R1.01": ["UE11", "Marketing et conso", "Fondamentaux marketing et comportement du consommateur"], "R1.05": ["UE11", "Économie", "Environnement économique de l'entreprise"], "R1.06": ["UE11", "Droit", "Environnement juridique de l'entreprise"], "R1.08": ["UE11", "Finance", "Éléments financiers de l'entreprise"], "R1.09": ["UE11", "Rôle de l'entreprise", "Rôle et organisation de l'entreprise sur son marché"], "R1.12": ["UE11", "Langue B", "Langue B du commerce 1"], "R1.14": ["UE11", "Expression et culture", "Expression, communication et culture 1"], "SAÉ 1.01": ["UE11", "SAÉ Marketing", "Marketing : positionnement d'une offre simple sur un marché"], "R1.02": ["UE12", "Vente", "Fondamentaux de la vente"], "R1.07": ["UE12", "Techniques quantitatives", "Techniques quantitatives et représentations 1"], "R1.13": ["UE12", "Culture numérique", "Ressources et culture numériques 1"], "SAÉ 1.02": ["UE12", "SAÉ Prospection", "Vente : démarche de prospection"], "R1.03": ["UE13", "Com. commerciale", "Fondamentaux de la communication commerciale"], "R1.04": ["UE13", "Études marketing", "Études marketing 1"], "R1.10": ["UE13", "Conduite de projet", "Initiation à la conduite de projet"], "R1.11": ["UE13", "Anglais", "Langue A : anglais du commerce 1"], "R1.15": ["UE13", "Projet perso et pro", "Projet personnel et professionnel 1"], "SAÉ 1.03": ["UE13", "SAÉ Print", "Communication commerciale : création d'un support « print »"]}</script>
+<script type="application/json" id="xjs">{"code": "function X(){ var S=window.display_saved; var T={},order=[]; Object.keys(S).forEach(function(k){ var e=S[k]; if(!e||!e[0]||!e[4])return; var ue=e[4],id=ue.ue,t=T[id]; if(!t){t=T[id]={ue:ue,cols:[],seen:{}};order.push(id)} var c=e[0]; if(t.seen[c.the_id])return; t.seen[c.the_id]=1; t.cols.push({c:c,cell:e[1]||{},st:e[3]||{}}) }); var num=function(v){return typeof v==='number'&&isFinite(v)}; var pretty=function(s){return String(s||'').replace(/_/g,' ').replace(/\\s+/g,' ').trim()}; var iso=function(d){d=String(d||'');return d.length>=14?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+'T'+d.slice(8,10)+':'+d.slice(10,12)+':'+d.slice(12,14):''}; var subs={},codes=[],group=''; order.forEach(function(id){ var t=T[id],ue=t.ue; var m=String(ue.table_title||'').match(/^\\s*(R\\s?\\d\\.\\d+|Sa[eé]\\s?\\d\\.\\d+)\\s*[-:]?\\s*(.*)$/i); if(!m)return; var raw=m[1].replace(/\\s+/g,''),kind=/^sa/i.test(raw)?'S':'R'; var code=kind==='S'?'SAÉ '+raw.replace(/^sa[eé]/i,''):raw.toUpperCase(); var s=subs[code]; if(!s){s=subs[code]={code:code,kind:kind,name:pretty(m[2]),official:null,items:[],sim:null};codes.push(code)} var byTitle={},fin=null; t.cols.forEach(function(x){byTitle[x.c.title]=x}); t.cols.forEach(function(x){ var c=x.c,v=x.cell.value,st=x.st; if(c.title==='Grp'&&v&&!group)group=String(v); if(c.type==='Note'&&num(v)&&st.nr>0&&num(st.average)&&num(st.rank)){ var it={id:id+'|'+c.the_id,label:pretty(c.title),score:v,max:c.max||20,w:parseFloat(c.weight)||1,date:iso(x.cell.date),by:x.cell.author||'',promoAvg:st.average,med:st.mediane,n:st.nr,pos:st.rank+1,gn:st.nr_in_grp||0,gpos:num(st.rank_grp)?st.rank_grp+1:null}; if(/final|moyenne|global/i.test(c.title))fin={score:v,promoAvg:st.average,med:st.mediane}; else s.items.push(it) } if(c.type==='Moy'&&num(v)&&num(st.average)&&!s.official)s.official={score:v,promoAvg:st.average,med:st.mediane} }); if(!s.official&&fin)s.official=fin; if(!s.official&&!s.sim){ t.cols.forEach(function(x){ var c=x.c; if(s.sim||c.type!=='Moy'||!c.average_from||!c.average_from.length)return; var g=[],p=[]; c.average_from.forEach(function(tt){ var y=byTitle[tt]; if(!y)return; var w=parseFloat(y.c.weight)||1; if(num(y.cell.value))g.push([y.cell.value/(y.c.max||20)*20,w]);else p.push([tt,w]) }); if(p.length===1&&g.length&&p[0][1]>0){ var Wg=0,S0=0; g.forEach(function(a){Wg+=a[1];S0+=a[0]*a[1]}); s.sim={label:pretty(p[0][0]),w:p[0][1],Wg:Wg,S:S0} } }) } }); var txt=document.body.innerText||'',nm=txt.match(/(p\\d{6,8})\\s+([^\\n♂♀]+)/),loc=location.pathname.match(/S\\/(\\d+)\\/([^\\/?]+)/); return {v:1,at:new Date().toISOString(),login:nm?nm[1]:'',name:nm?nm[2].trim():'',group:group,year:loc?loc[1]:'',sem:loc?decodeURIComponent(loc[2]):'',subjects:codes.map(function(c){return subs[c]})} } ;(function(){ var j; try{ if(!window.display_saved) throw 0; j=JSON.stringify(X()); }catch(e){ alert(\"Ouvrir d'abord la page de notes TOMUSS (celle qui affiche les colonnes de notes), puis relancer le favori.\"); return; } var done=function(){ alert(\"Notes copiées.\\nRetourner sur l'outil puis faire Ctrl+V (Cmd+V sur Mac).\"); }; var fb=function(){ var t=document.createElement('textarea'); t.value=j; t.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); var ok=false; try{ ok=document.execCommand('copy') }catch(e){} document.body.removeChild(t); if(ok) done(); else window.prompt('Copier ce texte (Ctrl+C) puis le coller dans l\\'outil :', j); }; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(j).then(done,fb); } else fb(); })();"}</script>
+<script>
+(function(){
+"use strict";
+var $=function(s,el){return (el||document).querySelector(s)};
+var NF=function(a,b){return new Intl.NumberFormat('fr-FR',{minimumFractionDigits:a,maximumFractionDigits:b})};
+var f2=NF(2,2),f1=NF(1,1),f3=NF(0,3),f02=NF(0,2);
+var ord=function(n){return n===1?'1er':n+'e'};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var sgn=function(n){return n>0?'+':(n<0?'−':'')};
+var MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+var dshort=function(d){return d.getDate()+' '+MONTHS[d.getMonth()]};
+var person=function(l){return l.split('.').map(function(p){return p.split('-').map(function(w){return w?w[0].toUpperCase()+w.slice(1):w}).join('-')}).join(' ')};
+var mean=function(a){return a.reduce(function(x,y){return x+y},0)/a.length};
+var near0=function(d){return Math.abs(d)<0.05};
+var dtxt=function(d){return near0(d)?'=':sgn(d)+f1.format(Math.abs(d))};
+var dcls=function(d){return near0(d)?'z':(d>0?'p':'m')};
+var band=function(v){return v<10?'low':(v<12?'mid':'hi')};
+
+var D, ALL=[], SUBS=[], LEAF=[], BYKEY={}, bound=false, RAW=null;
+
+
+
+function avgOf(s){
+  if(s.official) return {score:s.official.score,promo:s.official.promoAvg,med:s.official.med,complete:true,ref:s.official};
+  var g=s.items.filter(function(i){return i.stat!==false});
+  if(!g.length) return null;
+  var W=0,a=0,p=0;
+  g.forEach(function(i){W+=i.w;a+=i.score/i.max*20*i.w;p+=i.promoAvg/i.max*20*i.w});
+  return {score:a/W,promo:p/W,med:g.length===1?g[0].med:null,complete:false,ref:g.length===1?g[0]:null};
+}
+
+function init(data){
+  D=data; ALL=[]; SUBS=[]; LEAF=[]; BYKEY={};
+  D.subjects.forEach(function(s){
+    s.items.forEach(function(it){
+      it.sub=s; it.d=new Date(it.date); if(isNaN(it.d)) it.d=new Date(D.meta.extracted); it.delta=it.score-it.promoAvg;
+      it.key='i'+ALL.length; BYKEY[it.key]=it; ALL.push(it);
+    });
+    s.avg=avgOf(s); SUBS.push(s);
+  });
+  LEAF=ALL.filter(function(i){return i.stat!==false&&i.max>=10});
+  head(); hero(); feed(); stats(); foot();
+  if(!bound){ bound=true; nav();
+    var ro=0, lastW=0;
+    new ResizeObserver(function(){var w=$('#app').clientWidth; if(w!==lastW){lastW=w; cancelAnimationFrame(ro); ro=requestAnimationFrame(function(){})}}).observe($('#app'));
+  }
+}
+
+function head(){
+  var m=D.meta, d=new Date(m.extracted), ago=Math.floor((Date.now()-d.getTime())/864e5);
+  $('#subtitle').textContent=[m.student,m.group,m.semester].filter(Boolean).join(' · ');
+  var hm=String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');
+  $('#stamp').innerHTML='Notes TOMUSS du <b>'+d.getDate()+' '+MONTHS[d.getMonth()]+'</b> à '+hm+(ago>=1?' · <b style="color:var(--neg)">il y a '+ago+' j</b>':'')+'<br>Non officielles, sans valeur légale';
+  $('#b-upd').className='chip'+(ago>=1?' hot':'');
+}
+
+function hero(){
+  var g=SUBS.filter(function(s){return s.avg});
+  var me=mean(g.map(function(s){return s.avg.score})), pr=mean(g.map(function(s){return s.avg.promo}));
+  var d=me-pr, up=d>=0;
+  var rows=g.slice().sort(function(a,b){return b.avg.score-a.avg.score}).map(function(s){
+    return '<div class="hr"><span class="c">'+esc(s.sn)+'</span><span class="t"><i class="'+(s.avg.complete?'':'prov')+'" style="width:'+(s.avg.score/20*100)+'%"></i><u style="left:'+(s.avg.promo/20*100)+'%"></u></span><span class="v">'+(s.avg.complete?'':'~')+f3.format(s.avg.score)+'</span></div>';
+  }).join('');
+  var ueCards=D.ues.map(function(u){
+    var all=SUBS.filter(function(x){return x.ue===u.id}), gg=all.filter(function(x){return x.avg});
+    if(!gg.length) return '<div class="ue off" title="'+esc(u.title)+'"><div class="un">'+esc(u.short)+'</div><div class="uv">–</div><div class="us">aucune note</div></div>';
+    var m=mean(gg.map(function(x){return x.avg.score})), pm=mean(gg.map(function(x){return x.avg.promo})), dd=m-pm;
+    return '<div class="ue" title="'+esc(u.title)+'"><div class="un">'+esc(u.short)+'</div><div class="uv">'+f2.format(m)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+gg.length+'/'+all.length+' matières</div></div>';
+  }).join('');
+  $('#hero').innerHTML=
+   '<div><div class="lab">Moyenne générale</div>'+
+   '<div class="big"><b>'+f2.format(me)+'</b><span>/20</span></div>'+
+   '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">'+g.length+' matières évaluées · moyenne de la promotion '+f2.format(pr)+'</span></div></div>'+
+   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes par compétence indicatives (matières à poids égal) : les coefficients officiels ne figurent pas dans TOMUSS.</div></div>';
+}
+
+function tiles(){
+  var above=LEAF.filter(function(i){return i.delta>0}).length;
+  var best=LEAF.slice().sort(function(a,b){return a.pos/a.n-b.pos/b.n})[0];
+  var gp=LEAF.map(function(i){return i.gpos}).sort(function(a,b){return a-b}); var med=gp.length%2?gp[(gp.length-1)/2]:(gp[gp.length/2-1]+gp[gp.length/2])/2;
+  var pend=0; SUBS.forEach(function(s){s.pending.forEach(function(p){if(!p.ghost)pend++})});
+  $('#tiles').innerHTML=
+   '<div class="tile"><div class="k">Notes au-dessus de la promo</div><div class="v">'+above+'<small> / '+LEAF.length+'</small></div><div class="s">'+Math.round(above/LEAF.length*100)+' % de tes notes dépassent la moyenne</div></div>'+
+   '<div class="tile"><div class="k">Meilleur classement</div><div class="v">'+ord(best.pos)+'<small> / '+best.n+'</small></div><div class="s">'+esc(best.short)+' · '+esc(best.sub.sn)+'</div></div>'+
+   '<div class="tile"><div class="k">Rang médian dans ton TD</div><div class="v">'+(Number.isInteger(med)?ord(med):f1.format(med))+'<small> / 25</small></div><div class="s">Médiane de tes rangs sur '+LEAF.length+' notes</div></div>'+
+   '<div class="tile"><div class="k">Notes publiées</div><div class="v">'+LEAF.length+'<small> · '+pend+' à venir</small></div><div class="s">Sur '+SUBS.length+' matières dont '+SUBS.filter(function(s){return !s.avg}).length+' sans aucune note</div></div>';
+}
+
+function insights(){
+  var out=[], L=LEAF.slice(), N=L.length; if(!N){$('#ins').innerHTML='';return}
+  var byP=L.map(function(i){return {it:i,p:(i.n-i.pos)/i.n}}).sort(function(a,b){return b.p-a.p});
+  var b=byP[0].it;
+  out.push({kind:'good',tag:'Point fort',title:'Ton meilleur classement : '+ord(b.pos)+' sur '+b.n,text:b.label+' ('+b.sub.sn+') : '+f02.format(b.score)+'/'+b.max+', contre '+f2.format(b.promoAvg)+' de moyenne de promo.'});
+  var wd=L.slice().sort(function(a,c){return a.delta-c.delta})[0];
+  if(wd.delta<0) out.push({kind:'warn',tag:'À surveiller',title:'Ta note la plus en dessous de la promo',text:wd.label+' ('+wd.sub.sn+') : '+f02.format(wd.score)+'/'+wd.max+', soit '+f1.format(Math.abs(wd.delta))+' point'+(Math.abs(wd.delta)>=1.5?'s':'')+' sous la moyenne de promo ('+f2.format(wd.promoAvg)+').'});
+  var up=L.filter(function(i){return i.delta>=0}).length;
+  out.push({kind:'info',tag:'Bilan',title:up+' note'+(up>1?'s':'')+' sur '+N+' au-dessus de la promo',text:'Chaque note est comparée à la moyenne de tous les étudiants qui l\'ont eue.'});
+  var sb=SUBS.filter(function(s){return s.avg}).sort(function(a,c){return a.avg.score-c.avg.score})[0];
+  if(sb&&sb.avg.score<10.5) out.push({kind:'warn',tag:'À surveiller',title:sb.sn+' est ta matière la plus juste',text:(sb.avg.complete?'Moyenne finale ':'Moyenne provisoire ')+f2.format(sb.avg.score)+'/20'+(sb.avg.ref&&sb.avg.ref.pos?', '+ord(sb.avg.ref.pos)+' sur '+sb.avg.ref.n:'')+'.'});
+  else if(sb) out.push({kind:'info',tag:'Matière la plus basse',title:sb.sn+' : '+f2.format(sb.avg.score)+'/20',text:'Toutes tes matières notées sont au-dessus de 10.'});
+  $('#ins').innerHTML=out.map(function(x){
+    return '<div class="in '+esc(x.kind)+'"><div class="tag">'+esc(x.tag)+'</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.text)+'</p></div>';
+  }).join('');
+}
+
+/* ---- Matières ---- */
+var state={ue:'all',only:true,sort:'ue'};
+function controls(){
+  var chips=[{id:'all',label:'Tout'}].concat(D.ues.map(function(u){return {id:u.id,label:u.short}}));
+  $('#ue-chips').innerHTML=chips.map(function(c){return '<button class="chip" type="button" data-ue="'+c.id+'" aria-pressed="'+(c.id==='all')+'">'+esc(c.label)+'</button>'}).join('');
+  $('#ue-chips').addEventListener('click',function(e){var b=e.target.closest('.chip'); if(!b)return; state.ue=b.dataset.ue; [].forEach.call(document.querySelectorAll('#ue-chips .chip'),function(x){x.setAttribute('aria-pressed',x===b)}); cards();});
+  $('#only-graded').addEventListener('change',function(e){state.only=e.target.checked; cards()});
+  $('#sort').addEventListener('change',function(e){state.sort=e.target.value; cards()});
+}
+
+function itemRow(it){
+  var pct=Math.max(0,Math.min(100,it.score/it.max*100)), pp=Math.max(0,Math.min(100,it.promoAvg/it.max*100));
+  var cls=dcls(it.delta);
+  return '<li class="it" tabindex="0" data-k="'+it.key+'"><span class="n">'+esc(it.label)+'</span><span class="s">'+f02.format(it.score)+'<small>/'+it.max+'</small></span><span class="dl '+cls+'">'+dtxt(it.delta)+'</span>'+
+    '<span class="bar"><i style="width:'+pct+'%"></i><u style="left:calc('+pp+'% - 1px)"></u></span>'+
+    '<span class="m">coef. '+f02.format(it.w)+' · '+ord(it.pos)+' sur '+it.n+' · TD '+ord(it.gpos)+' sur '+it.gn+'</span></li>';
+}
+
+function cardHTML(s){
+  var a=s.avg, kind=s.kind==='S'?'sae':'';
+  var tag='<span class="code"><i class="'+kind+'">'+(s.kind==='S'?'SAÉ':'Ressource')+'</i>'+esc(s.code)+'</span>';
+  var pend=s.pending.filter(function(p){return !p.ghost});
+  var pendHTML=pend.length?'<div class="pend"><b>À venir :</b> '+pend.map(function(p){return esc(p.label)+(p.w?' <em>coef. '+f02.format(p.w)+'</em>':'')}).join(' · ')+'</div>':'';
+  if(!a){
+    var ghost=s.pending.filter(function(p){return p.ghost}).map(function(p){return esc(p.label)}).join('');
+    return '<article class="card empty">'+'<div class="hd"><div>'+tag+'<h3>'+esc(s.name)+'</h3></div></div>'+
+      '<div class="none">Pas encore de note'+(ghost?' · '+ghost:'')+'</div>'+pendHTML+'</article>';
+  }
+  var facts='<div class="facts"><span>Promo <b>'+f3.format(a.promo)+'</b></span>'+(a.med!=null?'<span>Médiane <b>'+f3.format(a.med)+'</b></span>':'')+
+    (a.ref?'<span>Rang <b>'+ord(a.ref.pos)+'</b> / '+a.ref.n+'</span><span>TD <b>'+ord(a.ref.gpos)+'</b> / '+a.ref.gn+'</span>':'')+'</div>';
+  var status=a.complete?'<span class="st ok">Moyenne TOMUSS</span>':'<span class="st">Provisoire</span>';
+  return '<article class="card '+band(a.score)+'"><div class="hd"><div>'+tag+'<h3>'+esc(s.name)+'</h3></div>'+
+    '<div class="avg"><b>'+f3.format(a.score)+'</b><small>/20</small>'+status+'</div></div>'+facts+
+    '<ul class="its">'+s.items.map(itemRow).join('')+'</ul>'+pendHTML+'</article>';
+}
+
+function cards(){
+  var list=SUBS.filter(function(s){return (state.ue==='all'||s.ue===state.ue)&&(!state.only||s.avg)});
+  var out='';
+  if(state.sort==='ue'){
+    D.ues.forEach(function(u){
+      var l=list.filter(function(s){return s.ue===u.id}); if(!l.length)return;
+      l.sort(function(a,b){return (b.avg?1:0)-(a.avg?1:0)});
+      out+='<div class="ueh"><b>'+esc(u.label)+'</b><span>'+esc(u.code+(u.title?' · '+u.title:''))+'</span></div><div class="grid">'+l.map(cardHTML).join('')+'</div>';
+    });
+  }else{
+    var l=list.slice();
+    if(state.sort==='avg') l.sort(function(a,b){return (b.avg?b.avg.score:-1)-(a.avg?a.avg.score:-1)});
+    else l.sort(function(a,b){var ra=a.avg&&a.avg.ref?a.avg.ref.pos/a.avg.ref.n:9, rb=b.avg&&b.avg.ref?b.avg.ref.pos/b.avg.ref.n:9; return ra-rb});
+    out='<div class="grid">'+l.map(cardHTML).join('')+'</div>';
+  }
+  if(!list.length) out='<p class="sub">Aucune matière notée dans cette compétence pour l\'instant.</p>';
+  $('#cards').innerHTML=out;
+}
+
+/* ---- Stats ---- */
+function tipItem(it){
+  return '<b>'+esc(it.label)+'</b><div class="m">'+esc(it.sub.sn)+' · '+dshort(it.d)+'</div>'+
+   '<div class="r"><span>Note</span><span>'+f02.format(it.score)+' / '+it.max+'</span></div>'+
+   '<div class="r"><span>Moyenne de la promotion</span><span>'+f2.format(it.promoAvg)+'</span></div>'+
+   '<div class="r"><span>Médiane</span><span>'+f02.format(it.med)+'</span></div>'+
+   '<div class="r"><span>Rang dans la promotion</span><span>'+ord(it.pos)+' / '+it.n+'</span></div>'+
+   (it.gpos?'<div class="r"><span>Rang dans le groupe de TD</span><span>'+ord(it.gpos)+' / '+it.gn+'</span></div>':'')+
+   '<div class="m" style="margin-top:4px">Saisie par '+esc(person(it.by))+'</div>';
+}
+
+function stats(){
+  var l=LEAF.slice().sort(function(a,b){return b.delta-a.delta});
+  var M=5;
+  $('#dv').innerHTML=l.map(function(it){
+    var w=Math.min(50,Math.abs(it.delta)/M*50), pos=it.delta>=0;
+    var bar='<i class="'+(pos?'':'n')+'" style="'+(pos?'left:50%;':'right:50%;')+'width:'+w+'%"></i>';
+    var lab='<b style="'+(pos?'left:calc(50% + '+w+'% + 5px);color:var(--me)':'right:calc(50% + '+w+'% + 5px);color:var(--neg)')+'">'+sgn(it.delta)+f1.format(Math.abs(it.delta))+'</b>';
+    return '<div class="dv" tabindex="0" data-k="'+it.key+'"><div class="l">'+esc(it.short)+'<small>'+esc(it.sub.sn)+'</small></div><div class="tr">'+bar+lab+'</div></div>';
+  }).join('');
+
+  var scored=LEAF.map(function(i){return {it:i,p:(i.n-i.pos)/i.n}}).sort(function(a,b){return b.p-a.p});
+  var row=function(o){return '<div class="pr" tabindex="0" data-k="'+o.it.key+'"><div class="a">'+esc(o.it.short)+'<small>'+esc(o.it.sub.sn)+' · '+f02.format(o.it.score)+'/20</small></div><div class="b">'+ord(o.it.pos)+' / '+o.it.n+'<small>devant '+Math.round(o.p*100)+' % de la promotion</small></div></div>'};
+  $('#podium').innerHTML='<div><h4>Meilleurs classements</h4>'+scored.slice(0,3).map(row).join('')+'</div><div><h4>Classements les plus bas</h4>'+scored.slice(-3).reverse().map(row).join('')+'</div>';
+
+}
+
+var TARGET=10;
+function sim(t){
+  if(t) TARGET=t;
+  var rows=SUBS.filter(function(s){return s.sim&&!s.official}).map(function(s){
+    var Wg=s.sim.Wg,S=s.sim.S,p=s.sim, need=(TARGET*(Wg+p.w)-S)/p.w, txt, sub;
+    if(need<=0){txt='Acquis';sub='même avec 0 tu atteins '+TARGET}
+    else if(need>20){txt='Hors de portée';sub='il faudrait '+f1.format(need)+' / 20'}
+    else {txt='≥ '+f1.format(need);sub='à '+esc(p.label)}
+    return '<div class="row"><div class="q">'+esc(s.code)+' · '+esc(s.name)+'<small>'+esc(p.label)+', coef. '+f02.format(p.w)+' contre '+f02.format(Wg)+' déjà acquis</small></div><div class="need">'+txt+'<small>'+sub+'</small></div></div>';
+  }).join('')||'<p class="fine" style="margin:6px 0 12px">Aucune matière avec une seule évaluation restante pour l\'instant.</p>';
+  var chips=[10,12,14,16].map(function(v){return '<button class="chip" type="button" data-t="'+v+'" aria-pressed="'+(v===TARGET)+'">'+v+'/20</button>'}).join('');
+  $('#sim').innerHTML='<h3>Quelle note te faut-il ?</h3><p class="sub">Choisis la moyenne visée dans la matière. Le calcul reprend les coefficients affichés dans TOMUSS.</p><div class="tg">'+chips+'</div>'+rows+'<p class="fine">Matières où il ne reste qu\'une évaluation à connaître. Le calcul des moyennes de compétence par le jury n\'est pas simulé.</p>';
+}
+
+function scatter(){
+  var box=$('#scatter'); if(!box)return;
+  var W=Math.max(260,Math.floor(box.clientWidth)); var H=Math.round(Math.min(Math.max(W*0.85,290),420));
+  var m={l:42,r:14,t:10,b:38}, lo=7, hi=19;
+  var x=function(v){return m.l+(v-lo)/(hi-lo)*(W-m.l-m.r)}, y=function(v){return H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b)};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Nuage de points : ta note en fonction de la moyenne de la promo pour chaque évaluation">';
+  for(var v=lo;v<=hi;v+=2){
+    s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/>';
+    s+='<text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--ink3)">'+v+'</text>';
+    s+='<text x="'+x(v)+'" y="'+(H-m.b+16)+'" text-anchor="middle" font-size="11" fill="var(--ink3)">'+v+'</text>';
+  }
+  s+='<line x1="'+x(lo)+'" y1="'+y(lo)+'" x2="'+x(hi)+'" y2="'+y(hi)+'" stroke="var(--promo)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  s+='<text x="'+(W-m.r-4)+'" y="'+y(15.3)+'" text-anchor="end" font-size="11" fill="var(--ink3)">tirets : = moyenne de promo</text>';
+  s+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="12" fill="var(--ink2)">Moyenne de la promo sur la note</text>';
+  s+='<text transform="translate(12 '+((m.t+H-m.b)/2)+') rotate(-90)" text-anchor="middle" font-size="12" fill="var(--ink2)">Ta note</text>';
+  var side={r105_td:'l',r115_quiz:'r',r103_info:'r',s101_l2:'r',r103_proj:'l'};
+  LEAF.forEach(function(it){
+    var cx=x(it.promoAvg), cy=y(it.score), c=it.delta>=0?'var(--me)':'var(--neg)';
+    s+='<circle cx="'+cx+'" cy="'+cy+'" r="6.5" fill="'+c+'" stroke="var(--surface)" stroke-width="2" data-k="'+it.key+'" tabindex="0" style="cursor:pointer"/>';
+  });
+  LEAF.forEach(function(it){
+    var sd=side[it.id]; if(!sd)return;
+    var cx=x(it.promoAvg), cy=y(it.score);
+    s+='<text x="'+(sd==='r'?cx+11:cx-11)+'" y="'+(cy+4)+'" text-anchor="'+(sd==='r'?'start':'end')+'" font-size="11.5" font-weight="600" fill="var(--ink)" stroke="var(--surface)" stroke-width="3" paint-order="stroke" style="pointer-events:none">'+esc(it.short)+'</text>';
+  });
+  box.innerHTML=s+'</svg>';
+}
+
+/* ---- Évolution ---- */
+var LINE=[];
+function line(){
+  var box=$('#line'); if(!box)return;
+  if(!LINE.length){
+    var arr=LEAF.filter(function(i){return i.max===20}).slice().sort(function(a,b){return a.d-b.d});
+    var sm=0,pm=0,c=0,byDay={};
+    arr.forEach(function(it){
+      sm+=it.score;pm+=it.promoAvg;c++;
+      var k=it.d.getFullYear()+'-'+it.d.getMonth()+'-'+it.d.getDate();
+      if(!byDay[k]){byDay[k]={t:new Date(it.d.getFullYear(),it.d.getMonth(),it.d.getDate()).getTime(),items:[]};LINE.push(byDay[k])}
+      var p=byDay[k]; p.me=sm/c; p.pr=pm/c; p.n=c; p.items.push(it);
+    });
+  }
+  var W=Math.max(280,Math.floor(box.clientWidth)), H=W<520?260:320, m={l:36,r:W<520?58:78,t:14,b:30};
+  var vals=LINE.reduce(function(a,p){return a.concat([p.me,p.pr])},[]);
+  var lo=Math.floor(Math.min.apply(null,vals)-0.5), hi=Math.ceil(Math.max.apply(null,vals)+0.5);
+  if(hi-lo<4){hi=lo+4}
+  var t0=LINE[0].t-4*864e5, t1=LINE[LINE.length-1].t+3*864e5;
+  var x=function(t){return m.l+(t-t0)/(t1-t0)*(W-m.l-m.r)}, y=function(v){return H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b)};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Évolution de ta moyenne cumulée et de celle de la promo">';
+  var step=(hi-lo)>8?2:1;
+  for(var v=lo;v<=hi;v+=step){
+    s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--ink3)">'+v+'</text>';
+  }
+  s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(10)+'" y2="'+y(10)+'" stroke="var(--ink3)" stroke-dasharray="2 4" style="display:'+(10>lo&&10<hi?'block':'none')+'"/>';
+  var d=new Date(t0); d=new Date(d.getFullYear(),d.getMonth(),1);
+  while(d.getTime()<t1){
+    [1,15].forEach(function(day){var dd=new Date(d.getFullYear(),d.getMonth(),day).getTime(); if(dd>t0&&dd<t1) s+='<text x="'+x(dd)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--ink3)">'+day+' '+MONTHS[new Date(dd).getMonth()]+'</text>'});
+    d=new Date(d.getFullYear(),d.getMonth()+1,1);
+  }
+  var path=function(k){return LINE.map(function(p,i){return (i?'L':'M')+x(p.t).toFixed(1)+' '+y(p[k]).toFixed(1)}).join(' ')};
+  s+='<path d="'+path('pr')+'" fill="none" stroke="var(--promo)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s+='<path d="'+path('me')+'" fill="none" stroke="var(--me)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  LINE.forEach(function(p,i){var last=i===LINE.length-1;
+    s+='<circle cx="'+x(p.t)+'" cy="'+y(p.pr)+'" r="'+(last?4.5:3)+'" fill="var(--promo)" stroke="var(--surface)" stroke-width="2"/>';
+    s+='<circle cx="'+x(p.t)+'" cy="'+y(p.me)+'" r="'+(last?5.5:3.5)+'" fill="var(--me)" stroke="var(--surface)" stroke-width="2"/>';
+  });
+  var L=LINE[LINE.length-1];
+  s+='<text x="'+(x(L.t)+11)+'" y="'+(y(L.me)+(L.me>=L.pr?-2:12))+'" font-size="12.5" font-weight="700" fill="var(--me)">Toi '+f2.format(L.me)+'</text>';
+  s+='<text x="'+(x(L.t)+11)+'" y="'+(y(L.pr)+(L.me>=L.pr?14:-2))+'" font-size="12.5" font-weight="700" fill="var(--ink2)">Promo '+f2.format(L.pr)+'</text>';
+  s+='<line id="xh" x1="0" x2="0" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="var(--ink3)" stroke-width="1" style="display:none"/>';
+  s+='<rect id="ov" x="'+m.l+'" y="0" width="'+(W-m.l-m.r+30)+'" height="'+(H-m.b)+'" fill="transparent"/></svg>';
+  box.innerHTML=s;
+  var svg=$('svg',box), xh=$('#xh',box), ov=$('#ov',box);
+  var tipFor=function(p){return '<b>'+dshort(new Date(p.t))+'</b>'+p.items.map(function(i){return '<div class="r"><span>'+esc(i.short)+'</span><span>'+f02.format(i.score)+'</span></div>'}).join('')+'<div class="r" style="margin-top:4px"><span>Ta moyenne</span><span><b style="display:inline">'+f2.format(p.me)+'</b></span></div><div class="r"><span>Promo</span><span>'+f2.format(p.pr)+'</span></div><div class="m">sur '+p.n+' notes</div>'};
+  var move=function(e){
+    var r=svg.getBoundingClientRect(), px=(e.clientX-r.left)*(W/r.width), best=0, bd=1e9;
+    LINE.forEach(function(p,i){var dd=Math.abs(x(p.t)-px); if(dd<bd){bd=dd;best=i}});
+    var p=LINE[best]; xh.setAttribute('x1',x(p.t)); xh.setAttribute('x2',x(p.t)); xh.style.display='block';
+    showTip(tipFor(p),e.clientX,e.clientY);
+  };
+  ov.addEventListener('pointermove',move); ov.addEventListener('pointerdown',move);
+  ov.addEventListener('pointerleave',function(){xh.style.display='none';hideTip()});
+}
+
+/* ---- Fil des notes ---- */
+/* ---- Fil des notes ---- */
+function feed(){
+  var l=LEAF.slice().sort(function(a,b){return b.d-a.d}).slice(0,5);
+  $('#feed').innerHTML=l.map(function(it){
+    var cls=dcls(it.delta);
+    return '<li class="fi" tabindex="0" data-k="'+it.key+'"><div class="d"><b>'+it.d.getDate()+'</b>'+MONTHS[it.d.getMonth()]+'</div>'+
+     '<div class="w"><div class="a">'+esc(it.label)+'</div><div class="b">'+esc(it.sub.sn)+' · saisie par '+esc(person(it.by))+'</div></div>'+
+     '<div class="sc"><b>'+f02.format(it.score)+'</b><small>/'+it.max+'</small><span class="dl '+cls+'">'+dtxt(it.delta)+'</span></div></li>';
+  }).join('');
+}
+
+/* ---- À venir ---- */
+function avenir(){
+  var n=0; SUBS.forEach(function(s){s.pending.forEach(function(p){if(!p.ghost)n++})});
+  $('#avn-sub').textContent=n+' évaluations n\'ont pas encore de note pour toi. Le coefficient est celui de TOMUSS quand il est renseigné.';
+  var out='';
+  D.ues.forEach(function(u){
+    var subs=SUBS.filter(function(s){return s.ue===u.id&&s.pending.length}); if(!subs.length)return;
+    out+='<div class="panel"><h3>'+esc(u.label)+' <span>'+esc(u.code+(u.title?' · '+u.title:''))+'</span></h3>'+subs.map(function(s){
+      var real=s.pending.filter(function(p){return !p.ghost}), ghost=s.pending.filter(function(p){return p.ghost});
+      return '<div class="sb"><div class="nm"><small>'+esc(s.code)+'</small>'+esc(s.name)+'</div>'+
+        (real.length?'<div class="tags">'+real.map(function(p){return '<span class="tg2">'+esc(p.label)+(p.w?' <em>coef. '+f02.format(p.w)+'</em>':'')+'</span>'}).join('')+'</div>':'')+
+        real.filter(function(p){return p.note}).map(function(p){return '<div class="info">'+esc(p.label)+' : '+esc(p.note)+'</div>'}).join('')+
+        ghost.map(function(p){return '<div class="info" style="color:var(--ink3)">'+esc(p.label)+'</div>'}).join('')+'</div>';
+    }).join('')+'</div>';
+  });
+  $('#avn').innerHTML=out;
+}
+
+function foot(){
+  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Les données reprennent l\'affichage de TOMUSS au moment de l\'export : elles n\'ont aucune valeur officielle et restent soumises à la validation des jurys. La moyenne d\'une matière est celle de TOMUSS lorsque la matière est complète, sinon la moyenne pondérée des notes publiées. Elle ne remplace pas le calcul des compétences par le jury.';
+}
+
+/* ---- Navigation et infobulle ---- */
+function nav(){}
+var tip=$('#tip');
+function showTip(html,x,y){
+  tip.innerHTML=html; tip.style.display='block';
+  var w=tip.offsetWidth,h=tip.offsetHeight,L=x+14,T=y+14;
+  if(L+w>innerWidth-8)L=x-w-14; if(L<8)L=8;
+  if(T+h>innerHeight-8)T=y-h-14; if(T<8)T=8;
+  tip.style.left=L+'px'; tip.style.top=T+'px';
+}
+function hideTip(){tip.style.display='none'}
+function over(e){
+  var t=e.target.closest&&e.target.closest('[data-k]'); if(!t){ if(!e.target.closest||!e.target.closest('#ov')) hideTip(); return}
+  var it=BYKEY[t.dataset.k]; if(it) showTip(tipItem(it),e.clientX,e.clientY);
+}
+document.addEventListener('pointermove',over);
+document.addEventListener('pointerdown',over);
+document.addEventListener('focusin',function(e){var t=e.target.closest&&e.target.closest('[data-k]'); if(!t)return; var it=BYKEY[t.dataset.k]; if(!it)return; var r=t.getBoundingClientRect(); showTip(tipItem(it),r.left+r.width/2,r.bottom)});
+document.addEventListener('focusout',hideTip);
+window.addEventListener('scroll',hideTip,{passive:true});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hideTip()});
+
+/* ---- Import des notes (chaque personne charge les siennes) ---- */
+var CAT=JSON.parse($('#cat').textContent), XJS=JSON.parse($('#xjs').textContent).code;
+var UES=[{id:'UE11',label:'Marketing',title:'',short:'Marketing',code:'UE 1.1'},{id:'UE12',label:'Vente',title:'',short:'Vente',code:'UE 1.2'},{id:'UE13',label:'Communication commerciale',title:'',short:'Com. commerciale',code:'UE 1.3'}];
+var KEY='tomuss-notes-v1';
+function store(raw){ RAW=raw; try{ localStorage.setItem(KEY,JSON.stringify(raw)) }catch(e){} }
+function restore(){ try{ var s=localStorage.getItem(KEY); if(s) return JSON.parse(s) }catch(e){} return null }
+function valid(r){ return r&&typeof r==='object'&&r.v===1&&Array.isArray(r.subjects) }
+function normalize(raw){
+  var subs=[];
+  raw.subjects.forEach(function(s){
+    var items=(s.items||[]).filter(function(i){return typeof i.score==='number'&&typeof i.promoAvg==='number'&&i.n>0});
+    if(!items.length&&!s.official) return;
+    var c=CAT[s.code], pend=s.sim?[{label:s.sim.label,w:s.sim.w}]:[];
+    items.forEach(function(i){ i.short=i.label });
+    subs.push({id:s.code,code:s.code,sn:c?c[1]:s.name,kind:s.kind,ue:c?c[0]:null,name:c?c[2]:s.name,official:s.official||null,sim:s.sim||null,items:items,pending:pend});
+  });
+  var d=new Date(raw.at);
+  return {meta:{student:(raw.name||'').replace(/\b([A-ZÉÈÀÂÊÎÔÛÇ]{2,})\b/g,function(w){return w[0]+w.slice(1).toLowerCase()}),group:raw.group?'TD '+raw.group:'',semester:[raw.sem,raw.year].filter(Boolean).join(' '),extracted:isNaN(d)?new Date().toISOString():d.toISOString(),source:'TOMUSS'},ues:UES,subjects:subs};
+}
+function toast(m){ var el=$('#toast'); el.textContent=m; el.className='on'; clearTimeout(toast.t); toast.t=setTimeout(function(){el.className=''},2600) }
+function copyText(txt,okMsg){
+  var fb=function(){ var ta=document.createElement('textarea'); ta.value=txt; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); var ok=false; try{ok=document.execCommand('copy')}catch(e){} document.body.removeChild(ta); toast(ok?okMsg:'Copie impossible ici : sélectionne le texte à la main'); };
+  try{ navigator.clipboard.writeText(txt).then(function(){toast(okMsg)},fb) }catch(e){ fb() }
+}
+function bmHref(){ return 'javascript:'+encodeURIComponent(XJS) }
+function onboard(first,fail){
+  var o=$('#onb'); o.hidden=false;
+  o.innerHTML='<div class="panel">'+
+   '<h2>'+(first?'Importer les notes TOMUSS':'Actualiser les notes')+'</h2>'+
+   '<p class="lead">Cet outil ne peut pas lire TOMUSS directement, car la connexion est personnelle. Un favori de navigateur copie les notes affichées sur TOMUSS, puis elles se collent ici. Les données restent dans ce navigateur et ne sont envoyées nulle part.</p>'+
+   '<ol>'+
+   '<li><div><b>Installer le favori (une seule fois)</b><p>Afficher la barre de favoris (Ctrl+Maj+B, ou Cmd+Maj+B sur Mac), puis y glisser ce bouton.</p>'+
+   '<div class="row"><a class="bm" id="bm" draggable="true" href="#">Export TOMUSS</a><button type="button" class="chip" id="b-sc">Copier le script</button></div>'+
+   '<details><summary>Le glisser-déposer ne fonctionne pas ?</summary><p>Créer un favori manuellement (clic droit sur la barre de favoris, « Ajouter une page »), puis coller le script copié à la place de l\'adresse. Sur téléphone, réaliser l\'export sur ordinateur puis utiliser « Copier les données » et les coller ici.</p></details></div></li>'+
+   '<li><div><b>Exporter depuis TOMUSS</b><p>Ouvrir la page de notes TOMUSS (celle qui affiche toutes les colonnes), puis cliquer sur le favori « Export TOMUSS ». Un message confirme la copie.</p></div></li>'+
+   '<li><div><b>Coller ici</b><p>Ctrl+V (Cmd+V sur Mac), n\'importe où sur la page. Les notes s\'affichent immédiatement.</p>'+
+   '<textarea id="paste" placeholder="Ou coller ici le texte copié par le favori" spellcheck="false"></textarea>'+(fail?'<div class="fail">'+esc(fail)+'</div>':'')+'</div></li></ol>'+
+   '<p class="priv">Pour actualiser les notes, répéter les étapes 2 et 3 : le favori reste installé. Un rappel apparaît lorsque les données ont plus d\'un jour. Le favori lit uniquement la page TOMUSS ouverte et ne modifie rien.</p>'+
+   (first?'':'<div class="row" style="margin-top:12px"><button type="button" class="chip" id="b-close">Fermer</button></div>')+
+   '</div>';
+  var a=$('#bm'); a.href=bmHref(); a.addEventListener('click',function(e){e.preventDefault(); toast('Glisser ce bouton dans la barre de favoris, sans cliquer dessus ici')});
+  $('#b-sc').addEventListener('click',function(){copyText('javascript:'+XJS,'Script copié : à coller comme adresse d\'un favori')});
+  var cl=$('#b-close'); if(cl) cl.addEventListener('click',function(){o.hidden=true});
+  $('#paste').addEventListener('input',function(e){ if(e.target.value.trim()) take(e.target.value) });
+}
+function take(text){
+  var r; try{ r=JSON.parse(String(text).trim()) }catch(e){ r=null }
+  if(!valid(r)){ if(!RAW) onboard(true,'Ce texte n\'est pas un export TOMUSS. Refaire l\'export avec le favori, puis coller à nouveau.'); else toast('Ce texte n\'est pas un export TOMUSS'); return false }
+  var d=normalize(r);
+  if(!d.subjects.some(function(s){return s.items.length})){ if(!RAW) onboard(true,'Aucune note trouvée dans cet export. Vérifier que la page de notes TOMUSS était bien ouverte lors de l\'export.'); else toast('Aucune note trouvée dans cet export'); return false }
+  store(r); show(d); toast('Notes mises à jour'); window.scrollTo(0,0); return true;
+}
+function show(d){
+  $('#onb').hidden=true; $('#board').hidden=false; $('#acts').hidden=false;
+  try{ init(d) }catch(e){ console.error('INIT '+(e&&e.stack||e)); $('#board').innerHTML='<p class="err">Impossible d\'afficher les notes. Coller un nouvel export.</p>' }
+}
+document.addEventListener('paste',function(e){
+  var tx=(e.clipboardData&&e.clipboardData.getData('text'))||''; if(!tx.trim()) return;
+  if(e.target&&e.target.id==='paste') return;
+  if(tx.trim().charAt(0)==='{'){ e.preventDefault(); take(tx) }
+});
+$('#b-upd').addEventListener('click',function(){onboard(false); $('#onb').scrollIntoView({behavior:'smooth'})});
+$('#b-cp').addEventListener('click',function(){ if(RAW) copyText(JSON.stringify(RAW),'Données copiées : à coller sur un autre appareil') });
+function boot(){
+  var seed=null; try{ seed=JSON.parse($('#seed').textContent) }catch(e){}
+  var raw=restore(); if(!valid(raw)) raw=null;
+  if(seed&&valid(seed)&&(!raw||new Date(seed.at)>new Date(raw.at))) raw=seed;
+  if(raw){ RAW=raw; var d=normalize(raw); if(d.subjects.some(function(s){return s.items.length})){ show(d); return } }
+  onboard(true);
+}
+boot();
+})();
+</script>
+</body>
+</html>
