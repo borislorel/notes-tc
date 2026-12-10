@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi des notes · BUT TC</title>
-<meta name="claude:search" content="Suivi de notes TOMUSS pour le BUT Techniques de commercialisation : moyenne générale, moyennes par compétence, situation des compétences, nouveautés, tableau par matière, note nécessaire pour atteindre un objectif et écart à la moyenne de la promotion. Import par favori de navigateur, données conservées dans le navigateur. Outil indépendant, non officiel.">
+<meta name="claude:search" content="Suivi de notes TOMUSS pour le BUT Techniques de commercialisation : moyennes par compétence, situation des compétences, nouveautés, tableau par matière, note nécessaire pour atteindre un objectif et écart à la moyenne de la promotion. Import par favori de navigateur, données conservées dans le navigateur. Outil indépendant, non officiel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -387,11 +387,21 @@ var dcls=function(d){return near0(d)?'z':(d>0?'p':'m')};
 /* ---- Données de référence ---- */
 var CAT=JSON.parse($('#cat').textContent), XJS=JSON.parse($('#xjs').textContent).code;
 var UES=[{id:'UE11',label:'Marketing',short:'Marketing',code:'UE 1.1'},{id:'UE12',label:'Vente',short:'Vente',code:'UE 1.2'},{id:'UE13',label:'Communication commerciale',short:'Com. commerciale',code:'UE 1.3'}];
-var CATN={}; Object.keys(CAT).forEach(function(c){var u=CAT[c][0]; (CATN[u]=CATN[u]||[]).push(c)});
-/* Coefficients des matières dans leur compétence. Défaut : 1 pour toutes (estimation).
-   Pour passer aux coefficients officiels : renseigner ici code -> coefficient, par exemple {"R1.01":2.5,"SAÉ 1.01":6}. */
-var COEF={};
-var cf=function(code){return COEF[code]||1};
+/* Coefficients officiels du S1 (livret d'accueil 2026, département TC, IUT Lyon 1) : code -> [UE 1.1, UE 1.2, UE 1.3].
+   Une matière peut compter dans plusieurs compétences, avec un coefficient différent dans chacune.
+   Pour le S2 : ajouter ici les codes R2.xx / SAÉ 2.xx dès qu'ils sont connus. */
+var COEF={
+ 'R1.01':[2.5,0,0],'R1.02':[0,3,0],'R1.03':[0,0,2],'R1.04':[0.5,0,0.5],'R1.05':[1,0,0],
+ 'R1.06':[0.5,0,1],'R1.07':[0.5,1.5,0],'R1.08':[0.5,0.5,0],'R1.09':[1,0,0],'R1.10':[0,0.5,0.5],
+ 'R1.11':[0.5,0,1],'R1.12':[0.5,0,1],'R1.13':[0.5,1,0.5],'R1.14':[0.5,1,0.5],'R1.15':[0.5,0.5,0.5],
+ 'SAÉ 1.01':[6,0,0],'SAÉ 1.02':[0,6,0],'SAÉ 1.03':[0,0,5]
+};
+var UEIDX={UE11:0,UE12:1,UE13:2};
+var CATN={}; Object.keys(COEF).forEach(function(c){ UES.forEach(function(u){ if(COEF[c][UEIDX[u.id]]>0) (CATN[u.id]=CATN[u.id]||[]).push(c) }) });
+var HOME={}; Object.keys(CAT).forEach(function(c){var u=CAT[c][0]; (HOME[u]=HOME[u]||[]).push(c)});
+var cf=function(code,ue){var a=COEF[code]; return a?(a[UEIDX[ue]]||0):1};
+var fmtC=function(v){return String(v).replace('.',',')};
+var coefTxt=function(code){var a=COEF[code]; if(!a) return ''; return ' · coef '+a.map(function(v,i){return v?['marketing ','vente ','com. '][i]+fmtC(v):''}).filter(Boolean).join(', ')};
 var snOf=function(code){var c=CAT[code]; return c?c[1]:code};
 
 var D, ALL=[], SUBS=[], LEAF=[], BYKEY={}, RAW=null, ST=[], DIFF=null, NEWK={}, TARGET=10;
@@ -475,7 +485,7 @@ function ueStats(d){
   return UES.map(function(u){
     var codes=CATN[u.id]||[], W=0,S=0,P=0, wAll=0, fixW=0,fixS=0,nFix=0, provW=0,provS=0, n=0;
     codes.forEach(function(c){
-      var k=cf(c), s=by[c]; wAll+=k;
+      var k=cf(c,u.id), s=by[c]; wAll+=k;
       if(s&&s.avg){ n++; W+=k; S+=k*s.avg.score; P+=k*s.avg.promo;
         if(s.avg.complete){fixW+=k;fixS+=k*s.avg.score;nFix++} else {provW+=k;provS+=k*s.avg.score} }
     });
@@ -544,10 +554,10 @@ function hero(){
     return '<div class="ue"><div class="un"><span class="dot '+tier(x.score)+'"></span>'+esc(u.short)+'</div><div class="uv">'+f2.format(x.score)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+x.n+'/'+x.total+' matières</div></div>';
   }).join('');
   $('#hero').innerHTML=
-   '<div><div class="lab">Moyenne générale</div>'+
+   '<div><div class="lab">Moyenne des compétences</div>'+
    '<div class="big"><b>'+f2.format(base.me)+'</b><span>/20</span></div>'+
    '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">Moyenne des '+(g?g.n+' compétence'+(g.n>1?'s notées':' notée'):'matières notées')+' · promotion '+f2.format(base.pr)+'</span></div></div>'+
-   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes indicatives : les coefficients officiels ne figurent pas dans TOMUSS, les matières sont comptées à poids égal. Pastille verte : 10 ou plus, orange : entre 8 et 10, rouge : sous 8.</div></div>';
+   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes de compétence calculées avec les coefficients officiels du S1 (livret d\'accueil), à partir des moyennes de matières. Pastille verte : 10 ou plus, orange : entre 8 et 10, rouge : sous 8.</div></div>';
 }
 
 /* ---- Situation des compétences ---- */
@@ -556,13 +566,15 @@ function statut(){
   if(!known.length){box.innerHTML='';return}
   var unk=ST.length-known.length, nm=function(a){return a.map(function(x){return esc(x.u.short)+' ('+f2.format(x.score)+')'}).join(', ')};
   var lt8=known.filter(function(x){return x.score<8}), lt10=known.filter(function(x){return x.score<10}), ge10=known.length-lt10.length;
+  var thin=known.filter(function(x){return (x.fixW+x.provW)/x.wAll<0.5});
   var kind,title,text;
   if(lt8.length){ kind='bad'; title='Compétence sous 8'; text=nm(lt8)+' : en dessous de 8, le passage en année suivante est bloqué selon la règle générale du BUT.' }
   else if(ge10+unk<2){ kind='bad'; title='Majorité de compétences sous 10'; text=nm(lt10)+' : il faut au moins 2 compétences sur 3 à 10 ou plus.' }
   else if(lt10.length){ kind='warn'; title='Une compétence entre 8 et 10'; text=nm(lt10)+' : toléré pour une seule compétence, à condition que les autres soient à 10 ou plus.'+(unk?' '+unk+' compétence'+(unk>1?'s':'')+' sans note pour l\'instant.':'') }
+  else if(thin.length){ kind='info'; title='Au-dessus de 10 pour l\'instant'; text='Mais '+thin.map(function(x){return esc(x.u.short)+' : '+x.n+' matière'+(x.n>1?'s':'')+' sur '+x.total+' notée'+(x.n>1?'s':'')}).join(', ')+' : trop peu de notes pour conclure.'+(unk?' '+unk+' compétence'+(unk>1?'s':'')+' sans note.':'') }
   else if(unk){ kind='info'; title='Compétences notées au-dessus de 10'; text=unk+' compétence'+(unk>1?'s':'')+' sans note pour l\'instant.' }
   else { kind='good'; title='Les 3 compétences sont à 10 ou plus'; text='Aucune alerte avec les notes actuelles.' }
-  box.innerHTML='<div class="stt '+kind+'"><div><b>'+title+'</b><p>'+text+'</p><p class="fine">Indicatif : coefficients estimés, notes encore incomplètes. Règle générale du BUT en fin d\'année (S1 et S2 ensemble) : aucune compétence sous 8 et au moins la moitié à 10 ou plus. Le passage S1 vers S2 est de droit. À vérifier dans le règlement de l\'IUT, seul le jury décide.</p></div></div>';
+  box.innerHTML='<div class="stt '+kind+'"><div><b>'+title+'</b><p>'+text+'</p><p class="fine">Indicatif : notes encore incomplètes. Règle du livret d\'accueil, appliquée à l\'année (S1 et S2 ensemble) : 10 ou plus à au moins 2 compétences sur 3 et 8 ou plus à chacune. Le passage S1 vers S2 est de droit. Les trois compétences se compensent entre elles, et l\'IUT ne calcule pas de moyenne générale. Seul le jury décide.</p></div></div>';
 }
 
 /* ---- Nouveautés depuis l'export précédent ---- */
@@ -612,7 +624,7 @@ function nouv(){
     else rows.push([tag('c','Moyenne'),'<b>'+where+'</b> · moyenne TOMUSS',f2.format(c.from)+' → '+f2.format(c.score)]);
   });
   DIFF.ue.forEach(function(u){ rows.push([tag('z','Compétence'),'<b>'+esc(u.label)+'</b> · moyenne indicative',f2.format(u.from)+' → '+f2.format(u.to)]) });
-  if(DIFF.gen) rows.push([tag('z','Général'),'<b>Moyenne générale</b>',f2.format(DIFF.gen.from)+' → '+f2.format(DIFF.gen.to)]);
+  if(DIFF.gen) rows.push([tag('z','Général'),'<b>Moyenne des compétences</b>',f2.format(DIFF.gen.from)+' → '+f2.format(DIFF.gen.to)]);
   $('#nv-sub').textContent='Comparaison avec l\'export du '+dfull(DIFF.prevAt)+'.';
   $('#nv').innerHTML=rows.length?rows.map(function(r){return '<li>'+r[0]+'<span>'+r[1]+'</span><span class="v">'+r[2]+'</span></li>'}).join(''):'<li class="none">Aucun changement depuis cet export.</li>';
 }
@@ -634,9 +646,9 @@ function table(){
   var row=function(s,code){
     if(!s) return '<tr class="no"><td>'+esc(snOf(code))+'<small>'+esc(code)+'</small></td><td colspan="5">pas encore de note</td></tr>';
     var a=s.avg, nPend=s.pending.length;
-    if(!a) return '<tr class="no"><td>'+esc(s.sn)+'<small>'+esc(s.code)+'</small></td><td colspan="5">pas encore de note</td></tr>';
+    if(!a) return '<tr class="no"><td>'+esc(s.sn)+'<small>'+esc(s.code)+coefTxt(s.code)+'</small></td><td colspan="5">pas encore de note</td></tr>';
     var d=a.score-a.promo;
-    return '<tr><td>'+esc(s.sn)+'<small>'+esc(s.code)+(a.complete?' · moyenne TOMUSS':' · provisoire')+'</small></td>'+
+    return '<tr><td>'+esc(s.sn)+'<small>'+esc(s.code)+(a.complete?' · moyenne TOMUSS':' · provisoire')+coefTxt(s.code)+'</small></td>'+
       '<td class="sc"><span class="dot '+tier(a.score)+'"></span><b>'+(a.complete?'':'~')+f2.format(a.score)+'</b></td>'+
       '<td>'+f2.format(a.promo)+'</td>'+
       '<td><span class="dl '+dcls(d)+'">'+dtxt(d)+'</span></td>'+
@@ -647,7 +659,7 @@ function table(){
   UES.forEach(function(u){
     var x=ST.filter(function(z){return z.u.id===u.id})[0];
     out+='<tr class="ug"><td colspan="6">'+esc(u.label)+' <span>'+esc(u.code)+(x.score!=null?' · '+f2.format(x.score)+' (indicatif)':'')+'</span></td></tr>';
-    var codes=(CATN[u.id]||[]).slice().sort(function(a,b){
+    var codes=(HOME[u.id]||[]).slice().sort(function(a,b){
       var A=by[a]&&by[a].avg, B=by[b]&&by[b].avg;
       return (B?B.score:-1)-(A?A.score:-1);
     });
@@ -691,7 +703,7 @@ function sim(t){
   $('#sim').innerHTML=
    '<div class="tg"><span class="fine" style="margin:0 6px 0 0">Objectif</span>'+chips+'</div>'+
    '<div class="two"><div class="panel"><h3>Par compétence</h3><p class="sub">Moyenne à obtenir sur les matières qui n\'ont pas encore de moyenne finale, pour atteindre l\'objectif.</p>'+ueRows+
-   '<p class="fine">Calcul à poids égal entre matières : les coefficients officiels ne sont pas dans TOMUSS, le résultat est une estimation.</p></div>'+
+   '<p class="fine">Calcul avec les coefficients officiels du S1 (livret d\'accueil). Une matière peut compter dans plusieurs compétences : ici elle est comptée dans chacune avec son coefficient.</p></div>'+
    '<div class="panel"><h3>Par matière</h3><p class="sub">Note à obtenir à l\'évaluation restante pour atteindre l\'objectif dans la matière. Coefficients repris de TOMUSS.</p>'+subRows+
    '<p class="fine">Uniquement les matières où il ne reste qu\'une évaluation à connaître.</p></div></div>';
 }
@@ -717,7 +729,7 @@ function stats(){
 }
 
 function foot(){
-  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Les données reprennent l\'affichage de TOMUSS au moment de l\'export : elles n\'ont aucune valeur officielle et restent soumises à la validation des jurys. La moyenne d\'une matière est celle de TOMUSS lorsque la matière est complète, sinon la moyenne pondérée des notes publiées. Les moyennes de compétence et les alertes sont des estimations à poids égal entre matières : elles ne remplacent pas le calcul du jury.';
+  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Les données reprennent l\'affichage de TOMUSS au moment de l\'export : elles n\'ont aucune valeur officielle et restent soumises à la validation des jurys. La moyenne d\'une matière est celle de TOMUSS lorsque la matière est complète, sinon la moyenne pondérée des notes publiées. Les moyennes de compétence utilisent les coefficients du S1 du livret d\'accueil 2026 ; elles ne remplacent pas le calcul du jury.';
 }
 
 /* ---- Infobulle ---- */
