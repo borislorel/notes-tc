@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi des notes · BUT TC</title>
-<meta name="claude:search" content="Suivi de notes TOMUSS pour le BUT Techniques de commercialisation : moyenne générale, moyennes par compétence, dernières notes, écart à la moyenne de la promotion et classements. Import par favori de navigateur, données conservées dans le navigateur. Outil indépendant, non officiel.">
+<meta name="claude:search" content="Suivi de notes TOMUSS pour le BUT Techniques de commercialisation : moyenne générale, moyennes par compétence, situation des compétences, nouveautés, tableau par matière, note nécessaire pour atteindre un objectif et écart à la moyenne de la promotion. Import par favori de navigateur, données conservées dans le navigateur. Outil indépendant, non officiel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -91,7 +91,7 @@ button{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div class="brand">Suivi des notes<small id="subtitle">BUT Techniques de commercialisation</small></div>
-  <div class="stamp"><div id="stamp"></div><div class="acts" id="acts" hidden><button type="button" class="chip" id="b-upd">Mettre à jour</button><button type="button" class="chip" id="b-cp">Copier les données</button></div></div>
+  <div class="stamp"><div id="stamp"></div><div class="acts" id="acts" hidden><button type="button" class="chip" id="b-upd">Mettre à jour</button></div></div>
 </header>
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="onb" class="onb" hidden aria-label="Importer les notes"></section>
@@ -130,6 +130,7 @@ button{font:inherit;color:inherit}
 .hero .us{font-size:11.5px;opacity:.85;line-height:1.3}
 .hero .us .u{color:#8be58f;font-weight:700}
 .hero .us .dn{color:#ffadae;font-weight:700}
+@media (max-width:520px){.hero{padding:22px 16px}.hero .ues{gap:6px}.hero .ue{padding:9px 8px}.hero .un{font-size:11.5px;letter-spacing:0;text-transform:none}.hero .uv{font-size:24px}.hero .us{font-size:11px}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow)}
 .tile .k{font-size:12.5px;color:var(--ink2);font-weight:500}
@@ -149,12 +150,27 @@ button{font:inherit;color:inherit}
 </style>
 <section aria-label="Résumé">
   <div class="hero" id="hero"></div>
+  <div id="statut"></div>
+</section>
+<section class="sec nv" id="sec-nouv" hidden>
+  <h2>Nouveautés</h2>
+  <p class="sub" id="nv-sub"></p>
+  <ul id="nv"></ul>
 </section>
 <section class="sec" id="sec-derniere" style="margin-top:26px">
   <h2>Dernières notes</h2>
   <ul class="feed" id="feed"></ul>
 </section>
-
+<section class="sec" id="sec-matieres">
+  <h2>Par matière</h2>
+  <p class="sub">Moyenne de chaque matière, comparée à la moyenne de la promotion. Le signe ~ indique une moyenne provisoire, calculée sur les notes déjà publiées.</p>
+  <div class="tw"><table class="tb"><thead><tr><th>Matière</th><th>Moyenne</th><th>Promo</th><th>Écart</th><th class="hm">Rang</th><th class="hm">Notes</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+<section class="sec sim" id="sec-sim">
+  <h2>Combien me faut-il ?</h2>
+  <p class="sub">Choisir un objectif pour voir la moyenne à obtenir sur le reste du semestre.</p>
+  <div id="sim"></div>
+</section>
 <style>
 .sec{margin-top:40px;scroll-margin-top:60px}
 .sec>h2{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.02em}
@@ -256,7 +272,7 @@ button{font:inherit;color:inherit}
       <div class="dvx"><span></span><div><span>en dessous</span><span>au-dessus</span></div></div>
       <div id="dv"></div>
     </div>
-    <div class="panel"><div class="pod" id="podium"></div></div>
+    <div class="panel"><h3>Repères de classement</h3><p class="sub">Dans la promotion, sur les évaluations notées sur 20.</p><div class="pod" id="podium"></div></div>
   </div>
 </section>
 
@@ -295,11 +311,44 @@ button{font:inherit;color:inherit}
 </div>
 <p class="foot" id="foot"></p>
 </div>
+<style>
+.stt{border:1px solid var(--line);border-left-width:5px;border-radius:10px;background:var(--surface);padding:14px 16px;margin-top:12px;box-shadow:var(--shadow)}
+.stt.good{border-left-color:var(--good)}.stt.warn{border-left-color:#e0a21a}.stt.bad{border-left-color:var(--neg)}.stt.info{border-left-color:var(--me)}
+.stt b{display:block;font-size:15.5px;font-weight:650}
+.stt p{font-size:13.5px;color:var(--ink2);margin-top:3px}
+.stt p.fine{font-size:12px;color:var(--ink3);margin-top:8px;max-width:84ch}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.dot.ok{background:#2fb344}.dot.mid{background:#e0a21a}.dot.low{background:var(--neg)}.dot.na{background:var(--line)}
+.hero .dot.ok{background:#8be58f}.hero .dot.mid{background:#f0c05a}.hero .dot.low{background:#ffadae}.hero .dot.na{background:rgba(255,255,255,.35)}
+.nv ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.nv li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13.5px}
+.nv li.none{display:block;color:var(--ink2)}
+.nv li .v{text-align:right;font-weight:700;white-space:nowrap}
+.nv li .v small{font-weight:500;color:var(--ink3)}
+.tg3{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 7px;background:var(--surface2);color:var(--ink2);white-space:nowrap}
+.tg3.n{background:var(--me-soft);color:var(--me)}.tg3.c{background:var(--warn-soft);color:var(--warn)}.tg3.d{background:var(--neg-soft);color:var(--neg)}
+.tw{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.tb{width:100%;border-collapse:collapse;font-size:13.5px;min-width:440px}
+.tb th{text-align:right;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.tb td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb td small{display:block;color:var(--ink3);font-size:11px;font-weight:500}
+.tb td.sc{white-space:nowrap}
+.tb td.sc b{font-family:var(--display);font-size:16px;font-weight:700}
+.tb tr.ug td{background:var(--surface2);font-weight:700;font-size:12.5px;letter-spacing:.02em;color:var(--ink);text-align:left}
+.tb tr.ug td span{font-weight:500;color:var(--ink2);margin-left:6px}
+.tb tr.no td{color:var(--ink3)}
+.tb tr.no td:not(:first-child){text-align:left}
+@media (max-width:520px){.hm{display:none}.tb td,.tb th{padding:9px 8px}table.tb{min-width:0}.sim .row{grid-template-columns:1fr}.sim .row .need{text-align:left}.sim .row .need small{margin-top:2px}}
+.sim .two{margin-top:12px}
+.sim .tg{align-items:center}
+</style>
 <div id="tip" role="tooltip"></div>
 
 <script type="application/json" id="seed">null</script>
 <script type="application/json" id="cat">{"R1.01": ["UE11", "Marketing et conso", "Fondamentaux marketing et comportement du consommateur"], "R1.05": ["UE11", "Économie", "Environnement économique de l'entreprise"], "R1.06": ["UE11", "Droit", "Environnement juridique de l'entreprise"], "R1.08": ["UE11", "Finance", "Éléments financiers de l'entreprise"], "R1.09": ["UE11", "Rôle de l'entreprise", "Rôle et organisation de l'entreprise sur son marché"], "R1.12": ["UE11", "Langue B", "Langue B du commerce 1"], "R1.14": ["UE11", "Expression et culture", "Expression, communication et culture 1"], "SAÉ 1.01": ["UE11", "SAÉ Marketing", "Marketing : positionnement d'une offre simple sur un marché"], "R1.02": ["UE12", "Vente", "Fondamentaux de la vente"], "R1.07": ["UE12", "Techniques quantitatives", "Techniques quantitatives et représentations 1"], "R1.13": ["UE12", "Culture numérique", "Ressources et culture numériques 1"], "SAÉ 1.02": ["UE12", "SAÉ Prospection", "Vente : démarche de prospection"], "R1.03": ["UE13", "Com. commerciale", "Fondamentaux de la communication commerciale"], "R1.04": ["UE13", "Études marketing", "Études marketing 1"], "R1.10": ["UE13", "Conduite de projet", "Initiation à la conduite de projet"], "R1.11": ["UE13", "Anglais", "Langue A : anglais du commerce 1"], "R1.15": ["UE13", "Projet perso et pro", "Projet personnel et professionnel 1"], "SAÉ 1.03": ["UE13", "SAÉ Print", "Communication commerciale : création d'un support « print »"]}</script>
-<script type="application/json" id="xjs">{"code": "function X(){ var S=window.display_saved; var T={},order=[]; Object.keys(S).forEach(function(k){ var e=S[k]; if(!e||!e[0]||!e[4])return; var ue=e[4],id=ue.ue,t=T[id]; if(!t){t=T[id]={ue:ue,cols:[],seen:{}};order.push(id)} var c=e[0]; if(t.seen[c.the_id])return; t.seen[c.the_id]=1; t.cols.push({c:c,cell:e[1]||{},st:e[3]||{}}) }); var num=function(v){return typeof v==='number'&&isFinite(v)}; var pretty=function(s){return String(s||'').replace(/_/g,' ').replace(/\\s+/g,' ').trim()}; var iso=function(d){d=String(d||'');return d.length>=14?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+'T'+d.slice(8,10)+':'+d.slice(10,12)+':'+d.slice(12,14):''}; var subs={},codes=[],group=''; order.forEach(function(id){ var t=T[id],ue=t.ue; var m=String(ue.table_title||'').match(/^\\s*(R\\s?\\d\\.\\d+|Sa[eé]\\s?\\d\\.\\d+)\\s*[-:]?\\s*(.*)$/i); if(!m)return; var raw=m[1].replace(/\\s+/g,''),kind=/^sa/i.test(raw)?'S':'R'; var code=kind==='S'?'SAÉ '+raw.replace(/^sa[eé]/i,''):raw.toUpperCase(); var s=subs[code]; if(!s){s=subs[code]={code:code,kind:kind,name:pretty(m[2]),official:null,items:[],sim:null};codes.push(code)} var byTitle={},fin=null; t.cols.forEach(function(x){byTitle[x.c.title]=x}); t.cols.forEach(function(x){ var c=x.c,v=x.cell.value,st=x.st; if(c.title==='Grp'&&v&&!group)group=String(v); if(c.type==='Note'&&num(v)&&st.nr>0&&num(st.average)&&num(st.rank)){ var it={id:id+'|'+c.the_id,label:pretty(c.title),score:v,max:c.max||20,w:parseFloat(c.weight)||1,date:iso(x.cell.date),by:x.cell.author||'',promoAvg:st.average,med:st.mediane,n:st.nr,pos:st.rank+1,gn:st.nr_in_grp||0,gpos:num(st.rank_grp)?st.rank_grp+1:null}; if(/final|moyenne|global/i.test(c.title))fin={score:v,promoAvg:st.average,med:st.mediane}; else s.items.push(it) } if(c.type==='Moy'&&num(v)&&num(st.average)&&!s.official)s.official={score:v,promoAvg:st.average,med:st.mediane} }); if(!s.official&&fin)s.official=fin; if(!s.official&&!s.sim){ t.cols.forEach(function(x){ var c=x.c; if(s.sim||c.type!=='Moy'||!c.average_from||!c.average_from.length)return; var g=[],p=[]; c.average_from.forEach(function(tt){ var y=byTitle[tt]; if(!y)return; var w=parseFloat(y.c.weight)||1; if(num(y.cell.value))g.push([y.cell.value/(y.c.max||20)*20,w]);else p.push([tt,w]) }); if(p.length===1&&g.length&&p[0][1]>0){ var Wg=0,S0=0; g.forEach(function(a){Wg+=a[1];S0+=a[0]*a[1]}); s.sim={label:pretty(p[0][0]),w:p[0][1],Wg:Wg,S:S0} } }) } }); var txt=document.body.innerText||'',nm=txt.match(/(p\\d{6,8})\\s+([^\\n♂♀]+)/),loc=location.pathname.match(/S\\/(\\d+)\\/([^\\/?]+)/); return {v:1,at:new Date().toISOString(),login:nm?nm[1]:'',name:nm?nm[2].trim():'',group:group,year:loc?loc[1]:'',sem:loc?decodeURIComponent(loc[2]):'',subjects:codes.map(function(c){return subs[c]})} } ;(function(){ var j; try{ if(!window.display_saved) throw 0; j=JSON.stringify(X()); }catch(e){ alert(\"Ouvrir d'abord la page de notes TOMUSS (celle qui affiche les colonnes de notes), puis relancer le favori.\"); return; } var done=function(){ alert(\"Notes copiées.\\nRetourner sur l'outil puis faire Ctrl+V (Cmd+V sur Mac).\"); }; var fb=function(){ var t=document.createElement('textarea'); t.value=j; t.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); var ok=false; try{ ok=document.execCommand('copy') }catch(e){} document.body.removeChild(t); if(ok) done(); else window.prompt('Copier ce texte (Ctrl+C) puis le coller dans l\\'outil :', j); }; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(j).then(done,fb); } else fb(); })();"}</script>
+<script type="application/json" id="xjs">{"code": "function X(){ var S=window.display_saved; var ok=function(v){var t=typeof v;return v===null||t==='number'||t==='boolean'||(t==='string'&&v.length<=160)}; var P=function(o){var r={};if(o&&typeof o==='object')Object.keys(o).forEach(function(k){if(k.charAt(0)==='_')return;var v=o[k];if(ok(v))r[k]=v;else if(Array.isArray(v)&&v.length<60&&v.every(ok))r[k]=v});return r}; var E=[]; Object.keys(S).forEach(function(k){var e=S[k];if(!e||!e[0])return;E.push({c:P(e[0]),l:P(e[1]),x:ok(e[2])?e[2]:null,s:P(e[3]),u:P(e[4]),f:ok(e[5])?e[5]:null})}); var m=(document.body.innerText||'').match(/p\\d{6,8}\\s+[^\\n♂♀]+/); return {v:2,at:new Date().toISOString(),path:location.pathname,me:m?m[0]:'',e:E} } ;(function(){ var j; try{ if(!window.display_saved) throw 0; j=JSON.stringify(X()); }catch(e){ alert(\"Ouvrir d'abord la page de notes TOMUSS (celle qui affiche les colonnes de notes), puis relancer le favori.\"); return; } var done=function(){ alert(\"Notes copiées.\\nRetourner sur l'outil puis faire Ctrl+V (Cmd+V sur Mac).\"); }; var fb=function(){ var t=document.createElement('textarea'); t.value=j; t.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); var ok=false; try{ ok=document.execCommand('copy') }catch(e){} document.body.removeChild(t); if(ok) done(); else window.prompt('Copier ce texte (Ctrl+C) puis le coller dans l\\'outil :', j); }; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(j).then(done,fb); } else fb(); })();"}</script>
 <script>
 (function(){
 "use strict";
@@ -311,16 +360,89 @@ var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':
 var sgn=function(n){return n>0?'+':(n<0?'−':'')};
 var MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 var dshort=function(d){return d.getDate()+' '+MONTHS[d.getMonth()]};
-var person=function(l){return l.split('.').map(function(p){return p.split('-').map(function(w){return w?w[0].toUpperCase()+w.slice(1):w}).join('-')}).join(' ')};
+var two=function(n){return String(n).padStart(2,'0')};
+var dfull=function(iso){var d=new Date(iso); return isNaN(d)?'':d.getDate()+' '+MONTHS[d.getMonth()]+' à '+two(d.getHours())+'h'+two(d.getMinutes())};
+var person=function(l){return String(l||'').split('.').map(function(p){return p.split('-').map(function(w){return w?w[0].toUpperCase()+w.slice(1):w}).join('-')}).join(' ')};
 var mean=function(a){return a.reduce(function(x,y){return x+y},0)/a.length};
 var near0=function(d){return Math.abs(d)<0.05};
 var dtxt=function(d){return near0(d)?'=':sgn(d)+f1.format(Math.abs(d))};
 var dcls=function(d){return near0(d)?'z':(d>0?'p':'m')};
-var band=function(v){return v<10?'low':(v<12?'mid':'hi')};
 
-var D, ALL=[], SUBS=[], LEAF=[], BYKEY={}, bound=false, RAW=null;
+/* ---- Données de référence ---- */
+var CAT=JSON.parse($('#cat').textContent), XJS=JSON.parse($('#xjs').textContent).code;
+var UES=[{id:'UE11',label:'Marketing',short:'Marketing',code:'UE 1.1'},{id:'UE12',label:'Vente',short:'Vente',code:'UE 1.2'},{id:'UE13',label:'Communication commerciale',short:'Com. commerciale',code:'UE 1.3'}];
+var CATN={}; Object.keys(CAT).forEach(function(c){var u=CAT[c][0]; (CATN[u]=CATN[u]||[]).push(c)});
+/* Coefficients des matières dans leur compétence. Défaut : 1 pour toutes (estimation).
+   Pour passer aux coefficients officiels : renseigner ici code -> coefficient, par exemple {"R1.01":2.5,"SAÉ 1.01":6}. */
+var COEF={};
+var cf=function(code){return COEF[code]||1};
+var snOf=function(code){var c=CAT[code]; return c?c[1]:code};
 
+var D, ALL=[], SUBS=[], LEAF=[], BYKEY={}, RAW=null, ST=[], DIFF=null, NEWK={}, TARGET=10;
 
+/* FROMDUMP START */
+function fromDump(r){
+  var num=function(v){return typeof v==='number'&&isFinite(v)};
+  var pretty=function(s){return String(s||'').replace(/_/g,' ').replace(/\s+/g,' ').trim()};
+  var iso=function(d){d=String(d||'');return d.length>=14?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8)+'T'+d.slice(8,10)+':'+d.slice(10,12)+':'+d.slice(12,14):''};
+  var T={},order=[];
+  (r.e||[]).forEach(function(e){
+    if(!e||!e.c||!e.u||!e.u.ue)return;
+    var id=e.u.ue,t=T[id];
+    if(!t){t=T[id]={ue:e.u,cols:[],seen:{}};order.push(id)}
+    if(t.seen[e.c.the_id])return;
+    t.seen[e.c.the_id]=1;
+    t.cols.push({c:e.c,cell:e.l||{},st:e.s||{}});
+  });
+  var subs={},codes=[],group='';
+  order.forEach(function(id){
+    var t=T[id],ue=t.ue;
+    var m=String(ue.table_title||'').match(/^\s*(R\s?\d\.\d+|Sa[eé]\s?\d\.\d+)\s*[-:]?\s*(.*)$/i);
+    if(!m)return;
+    var raw=m[1].replace(/\s+/g,''),kind=/^sa/i.test(raw)?'S':'R';
+    var code=kind==='S'?'SAÉ '+raw.replace(/^sa[eé]/i,''):raw.toUpperCase();
+    var s=subs[code];
+    if(!s){s=subs[code]={code:code,kind:kind,name:pretty(m[2]),official:null,items:[],sim:null};codes.push(code)}
+    var byTitle={},fin=null;
+    t.cols.forEach(function(x){byTitle[x.c.title]=x});
+    t.cols.forEach(function(x){
+      var c=x.c,v=x.cell.value,st=x.st;
+      if(c.title==='Grp'&&v&&!group)group=String(v);
+      if(c.type==='Note'&&num(v)&&st.nr>0&&num(st.average)&&num(st.rank)){
+        var it={id:id+'|'+c.the_id,label:pretty(c.title),score:v,max:c.max||20,w:parseFloat(c.weight)||1,date:iso(x.cell.date),by:x.cell.author||'',promoAvg:st.average,med:st.mediane,n:st.nr,pos:st.rank+1,gn:st.nr_in_grp||0,gpos:num(st.rank_grp)?st.rank_grp+1:null};
+        if(/final|moyenne|global/i.test(c.title))fin={score:v,promoAvg:st.average,med:st.mediane,n:it.n,pos:it.pos,gn:it.gn,gpos:it.gpos};
+        else s.items.push(it);
+      }
+      if(c.type==='Moy'&&num(v)&&num(st.average)&&!s.official){
+        s.official={score:v,promoAvg:st.average,med:st.mediane};
+        if(num(st.rank)&&st.nr>0){s.official.n=st.nr;s.official.pos=st.rank+1;s.official.gn=st.nr_in_grp||0;s.official.gpos=num(st.rank_grp)?st.rank_grp+1:null}
+      }
+    });
+    if(!s.official&&fin)s.official=fin;
+    if(!s.official&&!s.sim){
+      t.cols.forEach(function(x){
+        var c=x.c;
+        if(s.sim||c.type!=='Moy'||!c.average_from||!c.average_from.length)return;
+        var g=[],p=[];
+        c.average_from.forEach(function(tt){
+          var y=byTitle[tt];
+          if(!y)return;
+          var w=parseFloat(y.c.weight)||1;
+          if(num(y.cell.value))g.push([y.cell.value/(y.c.max||20)*20,w]);else p.push([tt,w]);
+        });
+        if(p.length===1&&g.length&&p[0][1]>0){
+          var Wg=0,S0=0;
+          g.forEach(function(a){Wg+=a[1];S0+=a[0]*a[1]});
+          s.sim={label:pretty(p[0][0]),w:p[0][1],Wg:Wg,S:S0};
+        }
+      });
+    }
+  });
+  var me=String(r.me||'').match(/(p\d{6,8})\s+(.+)/), pm=String(r.path||'').match(/S\/(\d+)\/([^\/?]+)/), u0=(r.e&&r.e[0]&&r.e[0].u)||{};
+  return {v:1,at:r.at,login:me?me[1]:'',name:me?me[2].trim():'',group:group,year:pm?pm[1]:(u0.year?String(u0.year):''),sem:pm?decodeURIComponent(pm[2]):(u0.semester||''),subjects:codes.map(function(c){return subs[c]})};
+}
+/* FROMDUMP END */
+var conv=function(r){return r&&r.v===2?fromDump(r):r};
 
 function avgOf(s){
   if(s.official) return {score:s.official.score,promo:s.official.promoAvg,med:s.official.med,complete:true,ref:s.official};
@@ -331,8 +453,33 @@ function avgOf(s){
   return {score:a/W,promo:p/W,med:g.length===1?g[0].med:null,complete:false,ref:g.length===1?g[0]:null};
 }
 
+/* Moyennes de compétence : moyenne pondérée des moyennes de matières. */
+function ueStats(d){
+  var by={}; d.subjects.forEach(function(s){by[s.code]=s});
+  return UES.map(function(u){
+    var codes=CATN[u.id]||[], W=0,S=0,P=0, wAll=0, fixW=0,fixS=0,nFix=0, provW=0,provS=0, n=0;
+    codes.forEach(function(c){
+      var k=cf(c), s=by[c]; wAll+=k;
+      if(s&&s.avg){ n++; W+=k; S+=k*s.avg.score; P+=k*s.avg.promo;
+        if(s.avg.complete){fixW+=k;fixS+=k*s.avg.score;nFix++} else {provW+=k;provS+=k*s.avg.score} }
+    });
+    return {u:u,n:n,total:codes.length,score:W?S/W:null,promo:W?P/W:null,wAll:wAll,fixW:fixW,fixS:fixS,nFix:nFix,provW:provW,provS:provS};
+  });
+}
+function general(st){
+  var kn=st.filter(function(x){return x.score!=null});
+  if(!kn.length) return null;
+  return {me:mean(kn.map(function(x){return x.score})),pr:mean(kn.map(function(x){return x.promo})),n:kn.length};
+}
+function evalRaw(raw){
+  var d=normalize(raw);
+  d.subjects.forEach(function(s){s.avg=avgOf(s)});
+  return {d:d,st:ueStats(d)};
+}
+var tier=function(v){return v==null?'na':(v>=10?'ok':(v>=8?'mid':'low'))};
+
 function init(data){
-  D=data; ALL=[]; SUBS=[]; LEAF=[]; BYKEY={};
+  D=data; ALL=[]; SUBS=[]; LEAF=[]; BYKEY={}; NEWK={};
   D.subjects.forEach(function(s){
     s.items.forEach(function(it){
       it.sub=s; it.d=new Date(it.date); if(isNaN(it.d)) it.d=new Date(D.meta.extracted); it.delta=it.score-it.promoAvg;
@@ -341,126 +488,185 @@ function init(data){
     s.avg=avgOf(s); SUBS.push(s);
   });
   LEAF=ALL.filter(function(i){return i.stat!==false&&i.max>=10});
-  head(); hero(); feed(); stats(); foot();
-  if(!bound){ bound=true; nav();
-    var ro=0, lastW=0;
-    new ResizeObserver(function(){var w=$('#app').clientWidth; if(w!==lastW){lastW=w; cancelAnimationFrame(ro); ro=requestAnimationFrame(function(){})}}).observe($('#app'));
-  }
+  ST=ueStats(D);
+  if(DIFF&&DIFF.ch) DIFF.ch.forEach(function(c){ if(c.t==='new'||c.t==='chg') NEWK[c.code+'|'+c.label]=(c.t==='new'?'Nouveau':'Modifié') });
+  head(); hero(); statut(); nouv(); feed(); table(); sim(); stats(); foot();
 }
 
 function head(){
   var m=D.meta, d=new Date(m.extracted), ago=Math.floor((Date.now()-d.getTime())/864e5);
-  $('#subtitle').textContent=[m.student,m.group,m.semester].filter(Boolean).join(' · ');
-  var hm=String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');
-  $('#stamp').innerHTML='Notes TOMUSS du <b>'+d.getDate()+' '+MONTHS[d.getMonth()]+'</b> à '+hm+(ago>=1?' · <b style="color:var(--neg)">il y a '+ago+' j</b>':'')+'<br>Non officielles, sans valeur légale';
+  $('#subtitle').textContent=[m.student,m.group,m.semester].filter(Boolean).join(' · ')||'BUT Techniques de commercialisation';
+  $('#stamp').innerHTML='Notes TOMUSS du <b>'+dfull(m.extracted)+'</b>'+(ago>=1?' · <b style="color:var(--neg)">il y a '+ago+' j</b>':'')+'<br>Non officielles, sans valeur légale';
   $('#b-upd').className='chip'+(ago>=1?' hot':'');
 }
 
 function hero(){
-  var g=SUBS.filter(function(s){return s.avg});
-  var me=mean(g.map(function(s){return s.avg.score})), pr=mean(g.map(function(s){return s.avg.promo}));
-  var d=me-pr, up=d>=0;
-  var rows=g.slice().sort(function(a,b){return b.avg.score-a.avg.score}).map(function(s){
-    return '<div class="hr"><span class="c">'+esc(s.sn)+'</span><span class="t"><i class="'+(s.avg.complete?'':'prov')+'" style="width:'+(s.avg.score/20*100)+'%"></i><u style="left:'+(s.avg.promo/20*100)+'%"></u></span><span class="v">'+(s.avg.complete?'':'~')+f3.format(s.avg.score)+'</span></div>';
-  }).join('');
-  var ueCards=D.ues.map(function(u){
-    var all=SUBS.filter(function(x){return x.ue===u.id}), gg=all.filter(function(x){return x.avg});
-    if(!gg.length) return '<div class="ue off" title="'+esc(u.title)+'"><div class="un">'+esc(u.short)+'</div><div class="uv">–</div><div class="us">aucune note</div></div>';
-    var m=mean(gg.map(function(x){return x.avg.score})), pm=mean(gg.map(function(x){return x.avg.promo})), dd=m-pm;
-    return '<div class="ue" title="'+esc(u.title)+'"><div class="un">'+esc(u.short)+'</div><div class="uv">'+f2.format(m)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+gg.length+'/'+all.length+' matières</div></div>';
+  var g=general(ST), base=g;
+  if(!g){
+    var gs=SUBS.filter(function(s){return s.avg});
+    base=gs.length?{me:mean(gs.map(function(s){return s.avg.score})),pr:mean(gs.map(function(s){return s.avg.promo})),n:gs.length}:{me:0,pr:0,n:0};
+  }
+  var d=base.me-base.pr, up=d>=0;
+  var ueCards=ST.map(function(x){
+    var u=x.u;
+    if(x.score==null) return '<div class="ue off"><div class="un"><span class="dot na"></span>'+esc(u.short)+'</div><div class="uv">–</div><div class="us">aucune note</div></div>';
+    var dd=x.score-x.promo;
+    return '<div class="ue"><div class="un"><span class="dot '+tier(x.score)+'"></span>'+esc(u.short)+'</div><div class="uv">'+f2.format(x.score)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+x.n+'/'+x.total+' matières</div></div>';
   }).join('');
   $('#hero').innerHTML=
    '<div><div class="lab">Moyenne générale</div>'+
-   '<div class="big"><b>'+f2.format(me)+'</b><span>/20</span></div>'+
-   '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">'+g.length+' matières évaluées · moyenne de la promotion '+f2.format(pr)+'</span></div></div>'+
-   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes par compétence indicatives (matières à poids égal) : les coefficients officiels ne figurent pas dans TOMUSS.</div></div>';
+   '<div class="big"><b>'+f2.format(base.me)+'</b><span>/20</span></div>'+
+   '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">Moyenne des '+(g?g.n+' compétence'+(g.n>1?'s notées':' notée'):'matières notées')+' · promotion '+f2.format(base.pr)+'</span></div></div>'+
+   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes indicatives : les coefficients officiels ne figurent pas dans TOMUSS, les matières sont comptées à poids égal. Pastille verte : 10 ou plus, orange : entre 8 et 10, rouge : sous 8.</div></div>';
 }
 
-function tiles(){
-  var above=LEAF.filter(function(i){return i.delta>0}).length;
-  var best=LEAF.slice().sort(function(a,b){return a.pos/a.n-b.pos/b.n})[0];
-  var gp=LEAF.map(function(i){return i.gpos}).sort(function(a,b){return a-b}); var med=gp.length%2?gp[(gp.length-1)/2]:(gp[gp.length/2-1]+gp[gp.length/2])/2;
-  var pend=0; SUBS.forEach(function(s){s.pending.forEach(function(p){if(!p.ghost)pend++})});
-  $('#tiles').innerHTML=
-   '<div class="tile"><div class="k">Notes au-dessus de la promo</div><div class="v">'+above+'<small> / '+LEAF.length+'</small></div><div class="s">'+Math.round(above/LEAF.length*100)+' % de tes notes dépassent la moyenne</div></div>'+
-   '<div class="tile"><div class="k">Meilleur classement</div><div class="v">'+ord(best.pos)+'<small> / '+best.n+'</small></div><div class="s">'+esc(best.short)+' · '+esc(best.sub.sn)+'</div></div>'+
-   '<div class="tile"><div class="k">Rang médian dans ton TD</div><div class="v">'+(Number.isInteger(med)?ord(med):f1.format(med))+'<small> / 25</small></div><div class="s">Médiane de tes rangs sur '+LEAF.length+' notes</div></div>'+
-   '<div class="tile"><div class="k">Notes publiées</div><div class="v">'+LEAF.length+'<small> · '+pend+' à venir</small></div><div class="s">Sur '+SUBS.length+' matières dont '+SUBS.filter(function(s){return !s.avg}).length+' sans aucune note</div></div>';
+/* ---- Situation des compétences ---- */
+function statut(){
+  var box=$('#statut'), known=ST.filter(function(x){return x.score!=null});
+  if(!known.length){box.innerHTML='';return}
+  var unk=ST.length-known.length, nm=function(a){return a.map(function(x){return esc(x.u.short)+' ('+f2.format(x.score)+')'}).join(', ')};
+  var lt8=known.filter(function(x){return x.score<8}), lt10=known.filter(function(x){return x.score<10}), ge10=known.length-lt10.length;
+  var kind,title,text;
+  if(lt8.length){ kind='bad'; title='Compétence sous 8'; text=nm(lt8)+' : en dessous de 8, le passage en année suivante est bloqué selon la règle générale du BUT.' }
+  else if(ge10+unk<2){ kind='bad'; title='Majorité de compétences sous 10'; text=nm(lt10)+' : il faut au moins 2 compétences sur 3 à 10 ou plus.' }
+  else if(lt10.length){ kind='warn'; title='Une compétence entre 8 et 10'; text=nm(lt10)+' : toléré pour une seule compétence, à condition que les autres soient à 10 ou plus.'+(unk?' '+unk+' compétence'+(unk>1?'s':'')+' sans note pour l\'instant.':'') }
+  else if(unk){ kind='info'; title='Compétences notées au-dessus de 10'; text=unk+' compétence'+(unk>1?'s':'')+' sans note pour l\'instant.' }
+  else { kind='good'; title='Les 3 compétences sont à 10 ou plus'; text='Aucune alerte avec les notes actuelles.' }
+  box.innerHTML='<div class="stt '+kind+'"><div><b>'+title+'</b><p>'+text+'</p><p class="fine">Indicatif : coefficients estimés, notes encore incomplètes. Règle générale du BUT en fin d\'année (S1 et S2 ensemble) : aucune compétence sous 8 et au moins la moitié à 10 ou plus. Le passage S1 vers S2 est de droit. À vérifier dans le règlement de l\'IUT, seul le jury décide.</p></div></div>';
 }
 
-function insights(){
-  var out=[], L=LEAF.slice(), N=L.length; if(!N){$('#ins').innerHTML='';return}
-  var byP=L.map(function(i){return {it:i,p:(i.n-i.pos)/i.n}}).sort(function(a,b){return b.p-a.p});
-  var b=byP[0].it;
-  out.push({kind:'good',tag:'Point fort',title:'Ton meilleur classement : '+ord(b.pos)+' sur '+b.n,text:b.label+' ('+b.sub.sn+') : '+f02.format(b.score)+'/'+b.max+', contre '+f2.format(b.promoAvg)+' de moyenne de promo.'});
-  var wd=L.slice().sort(function(a,c){return a.delta-c.delta})[0];
-  if(wd.delta<0) out.push({kind:'warn',tag:'À surveiller',title:'Ta note la plus en dessous de la promo',text:wd.label+' ('+wd.sub.sn+') : '+f02.format(wd.score)+'/'+wd.max+', soit '+f1.format(Math.abs(wd.delta))+' point'+(Math.abs(wd.delta)>=1.5?'s':'')+' sous la moyenne de promo ('+f2.format(wd.promoAvg)+').'});
-  var up=L.filter(function(i){return i.delta>=0}).length;
-  out.push({kind:'info',tag:'Bilan',title:up+' note'+(up>1?'s':'')+' sur '+N+' au-dessus de la promo',text:'Chaque note est comparée à la moyenne de tous les étudiants qui l\'ont eue.'});
-  var sb=SUBS.filter(function(s){return s.avg}).sort(function(a,c){return a.avg.score-c.avg.score})[0];
-  if(sb&&sb.avg.score<10.5) out.push({kind:'warn',tag:'À surveiller',title:sb.sn+' est ta matière la plus juste',text:(sb.avg.complete?'Moyenne finale ':'Moyenne provisoire ')+f2.format(sb.avg.score)+'/20'+(sb.avg.ref&&sb.avg.ref.pos?', '+ord(sb.avg.ref.pos)+' sur '+sb.avg.ref.n:'')+'.'});
-  else if(sb) out.push({kind:'info',tag:'Matière la plus basse',title:sb.sn+' : '+f2.format(sb.avg.score)+'/20',text:'Toutes tes matières notées sont au-dessus de 10.'});
-  $('#ins').innerHTML=out.map(function(x){
-    return '<div class="in '+esc(x.kind)+'"><div class="tag">'+esc(x.tag)+'</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.text)+'</p></div>';
+/* ---- Nouveautés depuis l'export précédent ---- */
+function flat(raw){
+  var m={};
+  (raw.subjects||[]).forEach(function(s){
+    var seen={};
+    (s.items||[]).forEach(function(i){
+      if(typeof i.score!=='number') return;
+      var k=s.code+'|'+i.label; seen[k]=(seen[k]||0)+1; m[k+'|'+seen[k]]={s:s,i:i};
+    });
+  });
+  return m;
+}
+function computeDiff(prev,next){
+  prev=conv(prev); next=conv(next);
+  var a=flat(prev), b=flat(next), ch=[];
+  Object.keys(b).forEach(function(k){
+    var n=b[k], o=a[k];
+    if(!o) ch.push({t:'new',code:n.s.code,label:n.i.label,score:n.i.score,max:n.i.max});
+    else if(Math.abs(o.i.score-n.i.score)>1e-9||o.i.max!==n.i.max) ch.push({t:'chg',code:n.s.code,label:n.i.label,from:o.i.score,fmax:o.i.max,score:n.i.score,max:n.i.max});
+  });
+  Object.keys(a).forEach(function(k){ if(!b[k]) ch.push({t:'del',code:a[k].s.code,label:a[k].i.label,score:a[k].i.score,max:a[k].i.max}) });
+  var po={}, no={};
+  (prev.subjects||[]).forEach(function(s){if(s.official)po[s.code]=s.official.score});
+  (next.subjects||[]).forEach(function(s){if(s.official)no[s.code]=s.official.score});
+  Object.keys(no).forEach(function(c){ if(po[c]!=null&&Math.abs(po[c]-no[c])>0.005) ch.push({t:'avg',code:c,from:po[c],score:no[c]}) });
+  var ue=[], gen=null;
+  try{
+    var p=evalRaw(prev), q=evalRaw(next);
+    q.st.forEach(function(x,i){ var y=p.st[i]; if(x.score!=null&&y.score!=null&&Math.abs(x.score-y.score)>0.005) ue.push({label:x.u.short,from:y.score,to:x.score}) });
+    var gp=general(p.st), gq=general(q.st);
+    if(gp&&gq&&Math.abs(gp.me-gq.me)>0.005) gen={from:gp.me,to:gq.me};
+  }catch(e){}
+  return {at:next.at,prevAt:prev.at,ch:ch,ue:ue,gen:gen};
+}
+function nouv(){
+  var sec=$('#sec-nouv'); if(!DIFF){sec.hidden=true;return}
+  sec.hidden=false;
+  var rows=[], tag=function(c,t){return '<span class="tg3 '+c+'">'+t+'</span>'};
+  var sc=function(v,m){return f02.format(v)+'<small>/'+m+'</small>'};
+  DIFF.ch.forEach(function(c){
+    var where=esc(snOf(c.code));
+    if(c.t==='new') rows.push([tag('n','Nouvelle note'),'<b>'+esc(c.label)+'</b> · '+where,sc(c.score,c.max)]);
+    else if(c.t==='chg') rows.push([tag('c','Note modifiée'),'<b>'+esc(c.label)+'</b> · '+where,f02.format(c.from)+' → '+sc(c.score,c.max)]);
+    else if(c.t==='del') rows.push([tag('d','Note retirée'),'<b>'+esc(c.label)+'</b> · '+where,'était '+sc(c.score,c.max)]);
+    else rows.push([tag('c','Moyenne'),'<b>'+where+'</b> · moyenne TOMUSS',f2.format(c.from)+' → '+f2.format(c.score)]);
+  });
+  DIFF.ue.forEach(function(u){ rows.push([tag('z','Compétence'),'<b>'+esc(u.label)+'</b> · moyenne indicative',f2.format(u.from)+' → '+f2.format(u.to)]) });
+  if(DIFF.gen) rows.push([tag('z','Général'),'<b>Moyenne générale</b>',f2.format(DIFF.gen.from)+' → '+f2.format(DIFF.gen.to)]);
+  $('#nv-sub').textContent='Comparaison avec l\'export du '+dfull(DIFF.prevAt)+'.';
+  $('#nv').innerHTML=rows.length?rows.map(function(r){return '<li>'+r[0]+'<span>'+r[1]+'</span><span class="v">'+r[2]+'</span></li>'}).join(''):'<li class="none">Aucun changement depuis cet export.</li>';
+}
+
+/* ---- Dernières notes ---- */
+function feed(){
+  var l=LEAF.slice().sort(function(a,b){return b.d-a.d}).slice(0,5);
+  $('#feed').innerHTML=l.map(function(it){
+    var cls=dcls(it.delta), nw=NEWK[it.sub.code+'|'+it.label];
+    return '<li class="fi" tabindex="0" data-k="'+it.key+'"><div class="d"><b>'+it.d.getDate()+'</b>'+MONTHS[it.d.getMonth()]+'</div>'+
+     '<div class="w"><div class="a">'+esc(it.label)+(nw?' <span class="tg3 n">'+nw+'</span>':'')+'</div><div class="b">'+esc(it.sub.sn)+' · saisie par '+esc(person(it.by))+'</div></div>'+
+     '<div class="sc"><b>'+f02.format(it.score)+'</b><small>/'+it.max+'</small><span class="dl '+cls+'">'+dtxt(it.delta)+'</span></div></li>';
   }).join('');
 }
 
-/* ---- Matières ---- */
-var state={ue:'all',only:true,sort:'ue'};
-function controls(){
-  var chips=[{id:'all',label:'Tout'}].concat(D.ues.map(function(u){return {id:u.id,label:u.short}}));
-  $('#ue-chips').innerHTML=chips.map(function(c){return '<button class="chip" type="button" data-ue="'+c.id+'" aria-pressed="'+(c.id==='all')+'">'+esc(c.label)+'</button>'}).join('');
-  $('#ue-chips').addEventListener('click',function(e){var b=e.target.closest('.chip'); if(!b)return; state.ue=b.dataset.ue; [].forEach.call(document.querySelectorAll('#ue-chips .chip'),function(x){x.setAttribute('aria-pressed',x===b)}); cards();});
-  $('#only-graded').addEventListener('change',function(e){state.only=e.target.checked; cards()});
-  $('#sort').addEventListener('change',function(e){state.sort=e.target.value; cards()});
-}
-
-function itemRow(it){
-  var pct=Math.max(0,Math.min(100,it.score/it.max*100)), pp=Math.max(0,Math.min(100,it.promoAvg/it.max*100));
-  var cls=dcls(it.delta);
-  return '<li class="it" tabindex="0" data-k="'+it.key+'"><span class="n">'+esc(it.label)+'</span><span class="s">'+f02.format(it.score)+'<small>/'+it.max+'</small></span><span class="dl '+cls+'">'+dtxt(it.delta)+'</span>'+
-    '<span class="bar"><i style="width:'+pct+'%"></i><u style="left:calc('+pp+'% - 1px)"></u></span>'+
-    '<span class="m">coef. '+f02.format(it.w)+' · '+ord(it.pos)+' sur '+it.n+' · TD '+ord(it.gpos)+' sur '+it.gn+'</span></li>';
-}
-
-function cardHTML(s){
-  var a=s.avg, kind=s.kind==='S'?'sae':'';
-  var tag='<span class="code"><i class="'+kind+'">'+(s.kind==='S'?'SAÉ':'Ressource')+'</i>'+esc(s.code)+'</span>';
-  var pend=s.pending.filter(function(p){return !p.ghost});
-  var pendHTML=pend.length?'<div class="pend"><b>À venir :</b> '+pend.map(function(p){return esc(p.label)+(p.w?' <em>coef. '+f02.format(p.w)+'</em>':'')}).join(' · ')+'</div>':'';
-  if(!a){
-    var ghost=s.pending.filter(function(p){return p.ghost}).map(function(p){return esc(p.label)}).join('');
-    return '<article class="card empty">'+'<div class="hd"><div>'+tag+'<h3>'+esc(s.name)+'</h3></div></div>'+
-      '<div class="none">Pas encore de note'+(ghost?' · '+ghost:'')+'</div>'+pendHTML+'</article>';
-  }
-  var facts='<div class="facts"><span>Promo <b>'+f3.format(a.promo)+'</b></span>'+(a.med!=null?'<span>Médiane <b>'+f3.format(a.med)+'</b></span>':'')+
-    (a.ref?'<span>Rang <b>'+ord(a.ref.pos)+'</b> / '+a.ref.n+'</span><span>TD <b>'+ord(a.ref.gpos)+'</b> / '+a.ref.gn+'</span>':'')+'</div>';
-  var status=a.complete?'<span class="st ok">Moyenne TOMUSS</span>':'<span class="st">Provisoire</span>';
-  return '<article class="card '+band(a.score)+'"><div class="hd"><div>'+tag+'<h3>'+esc(s.name)+'</h3></div>'+
-    '<div class="avg"><b>'+f3.format(a.score)+'</b><small>/20</small>'+status+'</div></div>'+facts+
-    '<ul class="its">'+s.items.map(itemRow).join('')+'</ul>'+pendHTML+'</article>';
-}
-
-function cards(){
-  var list=SUBS.filter(function(s){return (state.ue==='all'||s.ue===state.ue)&&(!state.only||s.avg)});
+/* ---- Tableau par matière ---- */
+function table(){
+  var by={}; SUBS.forEach(function(s){by[s.code]=s});
+  var row=function(s,code){
+    if(!s) return '<tr class="no"><td>'+esc(snOf(code))+'<small>'+esc(code)+'</small></td><td colspan="5">pas encore de note</td></tr>';
+    var a=s.avg, nPend=s.pending.length;
+    if(!a) return '<tr class="no"><td>'+esc(s.sn)+'<small>'+esc(s.code)+'</small></td><td colspan="5">pas encore de note</td></tr>';
+    var d=a.score-a.promo;
+    return '<tr><td>'+esc(s.sn)+'<small>'+esc(s.code)+(a.complete?' · moyenne TOMUSS':' · provisoire')+'</small></td>'+
+      '<td class="sc"><span class="dot '+tier(a.score)+'"></span><b>'+(a.complete?'':'~')+f2.format(a.score)+'</b></td>'+
+      '<td>'+f2.format(a.promo)+'</td>'+
+      '<td><span class="dl '+dcls(d)+'">'+dtxt(d)+'</span></td>'+
+      '<td class="hm">'+(a.ref&&a.ref.pos?ord(a.ref.pos)+' / '+a.ref.n:'–')+'</td>'+
+      '<td class="hm">'+s.items.length+(nPend?' <small>+'+nPend+' à venir</small>':'')+'</td></tr>';
+  };
   var out='';
-  if(state.sort==='ue'){
-    D.ues.forEach(function(u){
-      var l=list.filter(function(s){return s.ue===u.id}); if(!l.length)return;
-      l.sort(function(a,b){return (b.avg?1:0)-(a.avg?1:0)});
-      out+='<div class="ueh"><b>'+esc(u.label)+'</b><span>'+esc(u.code+(u.title?' · '+u.title:''))+'</span></div><div class="grid">'+l.map(cardHTML).join('')+'</div>';
+  UES.forEach(function(u){
+    var x=ST.filter(function(z){return z.u.id===u.id})[0];
+    out+='<tr class="ug"><td colspan="6">'+esc(u.label)+' <span>'+esc(u.code)+(x.score!=null?' · '+f2.format(x.score)+' (indicatif)':'')+'</span></td></tr>';
+    var codes=(CATN[u.id]||[]).slice().sort(function(a,b){
+      var A=by[a]&&by[a].avg, B=by[b]&&by[b].avg;
+      return (B?B.score:-1)-(A?A.score:-1);
     });
-  }else{
-    var l=list.slice();
-    if(state.sort==='avg') l.sort(function(a,b){return (b.avg?b.avg.score:-1)-(a.avg?a.avg.score:-1)});
-    else l.sort(function(a,b){var ra=a.avg&&a.avg.ref?a.avg.ref.pos/a.avg.ref.n:9, rb=b.avg&&b.avg.ref?b.avg.ref.pos/b.avg.ref.n:9; return ra-rb});
-    out='<div class="grid">'+l.map(cardHTML).join('')+'</div>';
+    out+=codes.map(function(c){return row(by[c],c)}).join('');
+  });
+  var others=SUBS.filter(function(s){return !CAT[s.code]});
+  if(others.length){
+    out+='<tr class="ug"><td colspan="6">Autres matières <span>non rattachées à une compétence, exclues des moyennes</span></td></tr>'+others.map(function(s){return row(s,s.code)}).join('');
   }
-  if(!list.length) out='<p class="sub">Aucune matière notée dans cette compétence pour l\'instant.</p>';
-  $('#cards').innerHTML=out;
+  $('#tb').innerHTML=out;
 }
 
-/* ---- Stats ---- */
+/* ---- Combien me faut-il ? ---- */
+function needUE(x,T){
+  var Wo=x.wAll-x.fixW;
+  if(Wo<0.0001) return {fin:true,val:x.fixS/x.wAll};
+  return {fin:false,x:(T*x.wAll-x.fixS)/Wo,nOpen:x.total-x.nFix,cur:x.provW?x.provS/x.provW:null};
+}
+function verdict(x,nOpen,cur,T){
+  if(x<=0) return {big:'Acquis',sub:'même avec 0 sur les '+nOpen+' matières restantes'};
+  if(x>20) return {big:'Hors de portée',sub:'il faudrait '+f1.format(x)+' / 20 sur les '+nOpen+' matières restantes'};
+  return {big:'≥ '+f1.format(x),sub:'de moyenne sur les '+nOpen+' matières restantes'+(cur!=null?' (déjà notées : '+f1.format(cur)+' en l\'état)':'')};
+}
+function sim(t){
+  if(t) TARGET=t;
+  var T=TARGET;
+  var ueRows=ST.map(function(x){
+    var r=needUE(x,T), big, sub;
+    if(r.fin){ big=r.val>=T?'Atteint':'Non atteint'; sub='toutes les matières ont une moyenne finale ('+f2.format(r.val)+')' }
+    else { var v=verdict(r.x,r.nOpen,r.cur,T); big=v.big; sub=v.sub }
+    return '<div class="row"><div class="q">'+esc(x.u.label)+'<small>'+(x.score!=null?'estimation actuelle '+f2.format(x.score)+' · ':'')+x.nFix+'/'+x.total+' matières avec moyenne finale</small></div><div class="need">'+big+'<small>'+sub+'</small></div></div>';
+  }).join('');
+  var subRows=SUBS.filter(function(s){return s.sim&&!s.official}).map(function(s){
+    var Wg=s.sim.Wg,S=s.sim.S,p=s.sim, need=(T*(Wg+p.w)-S)/p.w, txt, sub;
+    if(need<=0){txt='Acquis';sub='même avec 0 tu atteins '+T}
+    else if(need>20){txt='Hors de portée';sub='il faudrait '+f1.format(need)+' / 20'}
+    else {txt='≥ '+f1.format(need);sub='à '+esc(p.label)}
+    return '<div class="row"><div class="q">'+esc(s.sn)+'<small>'+esc(s.code)+' · '+esc(p.label)+', coef. '+f02.format(p.w)+' contre '+f02.format(Wg)+' déjà acquis</small></div><div class="need">'+txt+'<small>'+sub+'</small></div></div>';
+  }).join('')||'<p class="fine" style="margin:6px 0 4px">Aucune matière avec une seule évaluation restante pour l\'instant.</p>';
+  var chips=[8,10,12,14].map(function(v){return '<button class="chip" type="button" data-t="'+v+'" aria-pressed="'+(v===T)+'">'+v+' / 20</button>'}).join('');
+  $('#sim').innerHTML=
+   '<div class="tg"><span class="fine" style="margin:0 6px 0 0">Objectif</span>'+chips+'</div>'+
+   '<div class="two"><div class="panel"><h3>Par compétence</h3><p class="sub">Moyenne à obtenir sur les matières qui n\'ont pas encore de moyenne finale, pour atteindre l\'objectif.</p>'+ueRows+
+   '<p class="fine">Calcul à poids égal entre matières : les coefficients officiels ne sont pas dans TOMUSS, le résultat est une estimation.</p></div>'+
+   '<div class="panel"><h3>Par matière</h3><p class="sub">Note à obtenir à l\'évaluation restante pour atteindre l\'objectif dans la matière. Coefficients repris de TOMUSS.</p>'+subRows+
+   '<p class="fine">Uniquement les matières où il ne reste qu\'une évaluation à connaître.</p></div></div>';
+}
+
+/* ---- Statistiques ---- */
 function tipItem(it){
   return '<b>'+esc(it.label)+'</b><div class="m">'+esc(it.sub.sn)+' · '+dshort(it.d)+'</div>'+
    '<div class="r"><span>Note</span><span>'+f02.format(it.score)+' / '+it.max+'</span></div>'+
@@ -470,157 +676,24 @@ function tipItem(it){
    (it.gpos?'<div class="r"><span>Rang dans le groupe de TD</span><span>'+ord(it.gpos)+' / '+it.gn+'</span></div>':'')+
    '<div class="m" style="margin-top:4px">Saisie par '+esc(person(it.by))+'</div>';
 }
-
 function stats(){
-  var l=LEAF.slice().sort(function(a,b){return b.delta-a.delta});
-  var M=5;
+  var l=LEAF.slice().sort(function(a,b){return b.delta-a.delta}), M=5;
   $('#dv').innerHTML=l.map(function(it){
     var w=Math.min(50,Math.abs(it.delta)/M*50), pos=it.delta>=0;
     var bar='<i class="'+(pos?'':'n')+'" style="'+(pos?'left:50%;':'right:50%;')+'width:'+w+'%"></i>';
     var lab='<b style="'+(pos?'left:calc(50% + '+w+'% + 5px);color:var(--me)':'right:calc(50% + '+w+'% + 5px);color:var(--neg)')+'">'+sgn(it.delta)+f1.format(Math.abs(it.delta))+'</b>';
     return '<div class="dv" tabindex="0" data-k="'+it.key+'"><div class="l">'+esc(it.short)+'<small>'+esc(it.sub.sn)+'</small></div><div class="tr">'+bar+lab+'</div></div>';
   }).join('');
-
   var scored=LEAF.map(function(i){return {it:i,p:(i.n-i.pos)/i.n}}).sort(function(a,b){return b.p-a.p});
   var row=function(o){return '<div class="pr" tabindex="0" data-k="'+o.it.key+'"><div class="a">'+esc(o.it.short)+'<small>'+esc(o.it.sub.sn)+' · '+f02.format(o.it.score)+'/20</small></div><div class="b">'+ord(o.it.pos)+' / '+o.it.n+'<small>devant '+Math.round(o.p*100)+' % de la promotion</small></div></div>'};
-  $('#podium').innerHTML='<div><h4>Meilleurs classements</h4>'+scored.slice(0,3).map(row).join('')+'</div><div><h4>Classements les plus bas</h4>'+scored.slice(-3).reverse().map(row).join('')+'</div>';
-
-}
-
-var TARGET=10;
-function sim(t){
-  if(t) TARGET=t;
-  var rows=SUBS.filter(function(s){return s.sim&&!s.official}).map(function(s){
-    var Wg=s.sim.Wg,S=s.sim.S,p=s.sim, need=(TARGET*(Wg+p.w)-S)/p.w, txt, sub;
-    if(need<=0){txt='Acquis';sub='même avec 0 tu atteins '+TARGET}
-    else if(need>20){txt='Hors de portée';sub='il faudrait '+f1.format(need)+' / 20'}
-    else {txt='≥ '+f1.format(need);sub='à '+esc(p.label)}
-    return '<div class="row"><div class="q">'+esc(s.code)+' · '+esc(s.name)+'<small>'+esc(p.label)+', coef. '+f02.format(p.w)+' contre '+f02.format(Wg)+' déjà acquis</small></div><div class="need">'+txt+'<small>'+sub+'</small></div></div>';
-  }).join('')||'<p class="fine" style="margin:6px 0 12px">Aucune matière avec une seule évaluation restante pour l\'instant.</p>';
-  var chips=[10,12,14,16].map(function(v){return '<button class="chip" type="button" data-t="'+v+'" aria-pressed="'+(v===TARGET)+'">'+v+'/20</button>'}).join('');
-  $('#sim').innerHTML='<h3>Quelle note te faut-il ?</h3><p class="sub">Choisis la moyenne visée dans la matière. Le calcul reprend les coefficients affichés dans TOMUSS.</p><div class="tg">'+chips+'</div>'+rows+'<p class="fine">Matières où il ne reste qu\'une évaluation à connaître. Le calcul des moyennes de compétence par le jury n\'est pas simulé.</p>';
-}
-
-function scatter(){
-  var box=$('#scatter'); if(!box)return;
-  var W=Math.max(260,Math.floor(box.clientWidth)); var H=Math.round(Math.min(Math.max(W*0.85,290),420));
-  var m={l:42,r:14,t:10,b:38}, lo=7, hi=19;
-  var x=function(v){return m.l+(v-lo)/(hi-lo)*(W-m.l-m.r)}, y=function(v){return H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b)};
-  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Nuage de points : ta note en fonction de la moyenne de la promo pour chaque évaluation">';
-  for(var v=lo;v<=hi;v+=2){
-    s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/>';
-    s+='<text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--ink3)">'+v+'</text>';
-    s+='<text x="'+x(v)+'" y="'+(H-m.b+16)+'" text-anchor="middle" font-size="11" fill="var(--ink3)">'+v+'</text>';
-  }
-  s+='<line x1="'+x(lo)+'" y1="'+y(lo)+'" x2="'+x(hi)+'" y2="'+y(hi)+'" stroke="var(--promo)" stroke-width="1.5" stroke-dasharray="5 4"/>';
-  s+='<text x="'+(W-m.r-4)+'" y="'+y(15.3)+'" text-anchor="end" font-size="11" fill="var(--ink3)">tirets : = moyenne de promo</text>';
-  s+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="12" fill="var(--ink2)">Moyenne de la promo sur la note</text>';
-  s+='<text transform="translate(12 '+((m.t+H-m.b)/2)+') rotate(-90)" text-anchor="middle" font-size="12" fill="var(--ink2)">Ta note</text>';
-  var side={r105_td:'l',r115_quiz:'r',r103_info:'r',s101_l2:'r',r103_proj:'l'};
-  LEAF.forEach(function(it){
-    var cx=x(it.promoAvg), cy=y(it.score), c=it.delta>=0?'var(--me)':'var(--neg)';
-    s+='<circle cx="'+cx+'" cy="'+cy+'" r="6.5" fill="'+c+'" stroke="var(--surface)" stroke-width="2" data-k="'+it.key+'" tabindex="0" style="cursor:pointer"/>';
-  });
-  LEAF.forEach(function(it){
-    var sd=side[it.id]; if(!sd)return;
-    var cx=x(it.promoAvg), cy=y(it.score);
-    s+='<text x="'+(sd==='r'?cx+11:cx-11)+'" y="'+(cy+4)+'" text-anchor="'+(sd==='r'?'start':'end')+'" font-size="11.5" font-weight="600" fill="var(--ink)" stroke="var(--surface)" stroke-width="3" paint-order="stroke" style="pointer-events:none">'+esc(it.short)+'</text>';
-  });
-  box.innerHTML=s+'</svg>';
-}
-
-/* ---- Évolution ---- */
-var LINE=[];
-function line(){
-  var box=$('#line'); if(!box)return;
-  if(!LINE.length){
-    var arr=LEAF.filter(function(i){return i.max===20}).slice().sort(function(a,b){return a.d-b.d});
-    var sm=0,pm=0,c=0,byDay={};
-    arr.forEach(function(it){
-      sm+=it.score;pm+=it.promoAvg;c++;
-      var k=it.d.getFullYear()+'-'+it.d.getMonth()+'-'+it.d.getDate();
-      if(!byDay[k]){byDay[k]={t:new Date(it.d.getFullYear(),it.d.getMonth(),it.d.getDate()).getTime(),items:[]};LINE.push(byDay[k])}
-      var p=byDay[k]; p.me=sm/c; p.pr=pm/c; p.n=c; p.items.push(it);
-    });
-  }
-  var W=Math.max(280,Math.floor(box.clientWidth)), H=W<520?260:320, m={l:36,r:W<520?58:78,t:14,b:30};
-  var vals=LINE.reduce(function(a,p){return a.concat([p.me,p.pr])},[]);
-  var lo=Math.floor(Math.min.apply(null,vals)-0.5), hi=Math.ceil(Math.max.apply(null,vals)+0.5);
-  if(hi-lo<4){hi=lo+4}
-  var t0=LINE[0].t-4*864e5, t1=LINE[LINE.length-1].t+3*864e5;
-  var x=function(t){return m.l+(t-t0)/(t1-t0)*(W-m.l-m.r)}, y=function(v){return H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b)};
-  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Évolution de ta moyenne cumulée et de celle de la promo">';
-  var step=(hi-lo)>8?2:1;
-  for(var v=lo;v<=hi;v+=step){
-    s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(m.l-8)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--ink3)">'+v+'</text>';
-  }
-  s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+y(10)+'" y2="'+y(10)+'" stroke="var(--ink3)" stroke-dasharray="2 4" style="display:'+(10>lo&&10<hi?'block':'none')+'"/>';
-  var d=new Date(t0); d=new Date(d.getFullYear(),d.getMonth(),1);
-  while(d.getTime()<t1){
-    [1,15].forEach(function(day){var dd=new Date(d.getFullYear(),d.getMonth(),day).getTime(); if(dd>t0&&dd<t1) s+='<text x="'+x(dd)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--ink3)">'+day+' '+MONTHS[new Date(dd).getMonth()]+'</text>'});
-    d=new Date(d.getFullYear(),d.getMonth()+1,1);
-  }
-  var path=function(k){return LINE.map(function(p,i){return (i?'L':'M')+x(p.t).toFixed(1)+' '+y(p[k]).toFixed(1)}).join(' ')};
-  s+='<path d="'+path('pr')+'" fill="none" stroke="var(--promo)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-  s+='<path d="'+path('me')+'" fill="none" stroke="var(--me)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
-  LINE.forEach(function(p,i){var last=i===LINE.length-1;
-    s+='<circle cx="'+x(p.t)+'" cy="'+y(p.pr)+'" r="'+(last?4.5:3)+'" fill="var(--promo)" stroke="var(--surface)" stroke-width="2"/>';
-    s+='<circle cx="'+x(p.t)+'" cy="'+y(p.me)+'" r="'+(last?5.5:3.5)+'" fill="var(--me)" stroke="var(--surface)" stroke-width="2"/>';
-  });
-  var L=LINE[LINE.length-1];
-  s+='<text x="'+(x(L.t)+11)+'" y="'+(y(L.me)+(L.me>=L.pr?-2:12))+'" font-size="12.5" font-weight="700" fill="var(--me)">Toi '+f2.format(L.me)+'</text>';
-  s+='<text x="'+(x(L.t)+11)+'" y="'+(y(L.pr)+(L.me>=L.pr?14:-2))+'" font-size="12.5" font-weight="700" fill="var(--ink2)">Promo '+f2.format(L.pr)+'</text>';
-  s+='<line id="xh" x1="0" x2="0" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="var(--ink3)" stroke-width="1" style="display:none"/>';
-  s+='<rect id="ov" x="'+m.l+'" y="0" width="'+(W-m.l-m.r+30)+'" height="'+(H-m.b)+'" fill="transparent"/></svg>';
-  box.innerHTML=s;
-  var svg=$('svg',box), xh=$('#xh',box), ov=$('#ov',box);
-  var tipFor=function(p){return '<b>'+dshort(new Date(p.t))+'</b>'+p.items.map(function(i){return '<div class="r"><span>'+esc(i.short)+'</span><span>'+f02.format(i.score)+'</span></div>'}).join('')+'<div class="r" style="margin-top:4px"><span>Ta moyenne</span><span><b style="display:inline">'+f2.format(p.me)+'</b></span></div><div class="r"><span>Promo</span><span>'+f2.format(p.pr)+'</span></div><div class="m">sur '+p.n+' notes</div>'};
-  var move=function(e){
-    var r=svg.getBoundingClientRect(), px=(e.clientX-r.left)*(W/r.width), best=0, bd=1e9;
-    LINE.forEach(function(p,i){var dd=Math.abs(x(p.t)-px); if(dd<bd){bd=dd;best=i}});
-    var p=LINE[best]; xh.setAttribute('x1',x(p.t)); xh.setAttribute('x2',x(p.t)); xh.style.display='block';
-    showTip(tipFor(p),e.clientX,e.clientY);
-  };
-  ov.addEventListener('pointermove',move); ov.addEventListener('pointerdown',move);
-  ov.addEventListener('pointerleave',function(){xh.style.display='none';hideTip()});
-}
-
-/* ---- Fil des notes ---- */
-/* ---- Fil des notes ---- */
-function feed(){
-  var l=LEAF.slice().sort(function(a,b){return b.d-a.d}).slice(0,5);
-  $('#feed').innerHTML=l.map(function(it){
-    var cls=dcls(it.delta);
-    return '<li class="fi" tabindex="0" data-k="'+it.key+'"><div class="d"><b>'+it.d.getDate()+'</b>'+MONTHS[it.d.getMonth()]+'</div>'+
-     '<div class="w"><div class="a">'+esc(it.label)+'</div><div class="b">'+esc(it.sub.sn)+' · saisie par '+esc(person(it.by))+'</div></div>'+
-     '<div class="sc"><b>'+f02.format(it.score)+'</b><small>/'+it.max+'</small><span class="dl '+cls+'">'+dtxt(it.delta)+'</span></div></li>';
-  }).join('');
-}
-
-/* ---- À venir ---- */
-function avenir(){
-  var n=0; SUBS.forEach(function(s){s.pending.forEach(function(p){if(!p.ghost)n++})});
-  $('#avn-sub').textContent=n+' évaluations n\'ont pas encore de note pour toi. Le coefficient est celui de TOMUSS quand il est renseigné.';
-  var out='';
-  D.ues.forEach(function(u){
-    var subs=SUBS.filter(function(s){return s.ue===u.id&&s.pending.length}); if(!subs.length)return;
-    out+='<div class="panel"><h3>'+esc(u.label)+' <span>'+esc(u.code+(u.title?' · '+u.title:''))+'</span></h3>'+subs.map(function(s){
-      var real=s.pending.filter(function(p){return !p.ghost}), ghost=s.pending.filter(function(p){return p.ghost});
-      return '<div class="sb"><div class="nm"><small>'+esc(s.code)+'</small>'+esc(s.name)+'</div>'+
-        (real.length?'<div class="tags">'+real.map(function(p){return '<span class="tg2">'+esc(p.label)+(p.w?' <em>coef. '+f02.format(p.w)+'</em>':'')+'</span>'}).join('')+'</div>':'')+
-        real.filter(function(p){return p.note}).map(function(p){return '<div class="info">'+esc(p.label)+' : '+esc(p.note)+'</div>'}).join('')+
-        ghost.map(function(p){return '<div class="info" style="color:var(--ink3)">'+esc(p.label)+'</div>'}).join('')+'</div>';
-    }).join('')+'</div>';
-  });
-  $('#avn').innerHTML=out;
+  $('#podium').innerHTML=scored.length?'<div><h4>Meilleur classement</h4>'+row(scored[0])+'</div><div><h4>Classement le plus bas</h4>'+row(scored[scored.length-1])+'</div>':'';
 }
 
 function foot(){
-  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Les données reprennent l\'affichage de TOMUSS au moment de l\'export : elles n\'ont aucune valeur officielle et restent soumises à la validation des jurys. La moyenne d\'une matière est celle de TOMUSS lorsque la matière est complète, sinon la moyenne pondérée des notes publiées. Elle ne remplace pas le calcul des compétences par le jury.';
+  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Les données reprennent l\'affichage de TOMUSS au moment de l\'export : elles n\'ont aucune valeur officielle et restent soumises à la validation des jurys. La moyenne d\'une matière est celle de TOMUSS lorsque la matière est complète, sinon la moyenne pondérée des notes publiées. Les moyennes de compétence et les alertes sont des estimations à poids égal entre matières : elles ne remplacent pas le calcul du jury.';
 }
 
-/* ---- Navigation et infobulle ---- */
-function nav(){}
+/* ---- Infobulle ---- */
 var tip=$('#tip');
 function showTip(html,x,y){
   tip.innerHTML=html; tip.style.display='block';
@@ -631,7 +704,7 @@ function showTip(html,x,y){
 }
 function hideTip(){tip.style.display='none'}
 function over(e){
-  var t=e.target.closest&&e.target.closest('[data-k]'); if(!t){ if(!e.target.closest||!e.target.closest('#ov')) hideTip(); return}
+  var t=e.target.closest&&e.target.closest('[data-k]'); if(!t){ hideTip(); return}
   var it=BYKEY[t.dataset.k]; if(it) showTip(tipItem(it),e.clientX,e.clientY);
 }
 document.addEventListener('pointermove',over);
@@ -640,15 +713,15 @@ document.addEventListener('focusin',function(e){var t=e.target.closest&&e.target
 document.addEventListener('focusout',hideTip);
 window.addEventListener('scroll',hideTip,{passive:true});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hideTip()});
+$('#sim').addEventListener('click',function(e){var b=e.target.closest('[data-t]'); if(b) sim(+b.dataset.t)});
 
 /* ---- Import des notes (chaque personne charge les siennes) ---- */
-var CAT=JSON.parse($('#cat').textContent), XJS=JSON.parse($('#xjs').textContent).code;
-var UES=[{id:'UE11',label:'Marketing',title:'',short:'Marketing',code:'UE 1.1'},{id:'UE12',label:'Vente',title:'',short:'Vente',code:'UE 1.2'},{id:'UE13',label:'Communication commerciale',title:'',short:'Com. commerciale',code:'UE 1.3'}];
-var KEY='tomuss-notes-v1';
+var KEY='tomuss-notes-v1', DKEY='tomuss-notes-diff-v1';
 function store(raw){ RAW=raw; try{ localStorage.setItem(KEY,JSON.stringify(raw)) }catch(e){} }
 function restore(){ try{ var s=localStorage.getItem(KEY); if(s) return JSON.parse(s) }catch(e){} return null }
-function valid(r){ return r&&typeof r==='object'&&r.v===1&&Array.isArray(r.subjects) }
+function valid(r){ return !!r&&typeof r==='object'&&((r.v===1&&Array.isArray(r.subjects))||(r.v===2&&Array.isArray(r.e))) }
 function normalize(raw){
+  raw=conv(raw);
   var subs=[];
   raw.subjects.forEach(function(s){
     var items=(s.items||[]).filter(function(i){return typeof i.score==='number'&&typeof i.promoAvg==='number'&&i.n>0});
@@ -674,11 +747,11 @@ function onboard(first,fail){
    '<ol>'+
    '<li><div><b>Installer le favori (une seule fois)</b><p>Afficher la barre de favoris (Ctrl+Maj+B, ou Cmd+Maj+B sur Mac), puis y glisser ce bouton.</p>'+
    '<div class="row"><a class="bm" id="bm" draggable="true" href="#">Export TOMUSS</a><button type="button" class="chip" id="b-sc">Copier le script</button></div>'+
-   '<details><summary>Le glisser-déposer ne fonctionne pas ?</summary><p>Créer un favori manuellement (clic droit sur la barre de favoris, « Ajouter une page »), puis coller le script copié à la place de l\'adresse. Sur téléphone, réaliser l\'export sur ordinateur puis utiliser « Copier les données » et les coller ici.</p></details></div></li>'+
+   '<details><summary>Le glisser-déposer ne fonctionne pas ?</summary><p>Créer un favori manuellement (clic droit sur la barre de favoris, « Ajouter une page »), puis coller le script copié à la place de l\'adresse. L\'export se fait sur ordinateur.</p></details></div></li>'+
    '<li><div><b>Exporter depuis TOMUSS</b><p>Ouvrir la page de notes TOMUSS (celle qui affiche toutes les colonnes), puis cliquer sur le favori « Export TOMUSS ». Un message confirme la copie.</p></div></li>'+
    '<li><div><b>Coller ici</b><p>Ctrl+V (Cmd+V sur Mac), n\'importe où sur la page. Les notes s\'affichent immédiatement.</p>'+
    '<textarea id="paste" placeholder="Ou coller ici le texte copié par le favori" spellcheck="false"></textarea>'+(fail?'<div class="fail">'+esc(fail)+'</div>':'')+'</div></li></ol>'+
-   '<p class="priv">Pour actualiser les notes, répéter les étapes 2 et 3 : le favori reste installé. Un rappel apparaît lorsque les données ont plus d\'un jour. Le favori lit uniquement la page TOMUSS ouverte et ne modifie rien.</p>'+
+   '<p class="priv">Pour actualiser les notes, répéter les étapes 2 et 3 : le favori reste installé. Chaque actualisation remplace les données précédentes et affiche les nouveautés. Un rappel apparaît lorsque les données ont plus d\'un jour. Le favori lit uniquement la page TOMUSS ouverte et ne modifie rien.</p>'+
    (first?'':'<div class="row" style="margin-top:12px"><button type="button" class="chip" id="b-close">Fermer</button></div>')+
    '</div>';
   var a=$('#bm'); a.href=bmHref(); a.addEventListener('click',function(e){e.preventDefault(); toast('Glisser ce bouton dans la barre de favoris, sans cliquer dessus ici')});
@@ -691,6 +764,10 @@ function take(text){
   if(!valid(r)){ if(!RAW) onboard(true,'Ce texte n\'est pas un export TOMUSS. Refaire l\'export avec le favori, puis coller à nouveau.'); else toast('Ce texte n\'est pas un export TOMUSS'); return false }
   var d=normalize(r);
   if(!d.subjects.some(function(s){return s.items.length})){ if(!RAW) onboard(true,'Aucune note trouvée dans cet export. Vérifier que la page de notes TOMUSS était bien ouverte lors de l\'export.'); else toast('Aucune note trouvée dans cet export'); return false }
+  var prev=RAW;
+  if(prev&&prev.at!==r.at){
+    try{ DIFF=computeDiff(prev,r); localStorage.setItem(DKEY,JSON.stringify(DIFF)) }catch(e){ DIFF=null }
+  }
   store(r); show(d); toast('Notes mises à jour'); window.scrollTo(0,0); return true;
 }
 function show(d){
@@ -703,12 +780,12 @@ document.addEventListener('paste',function(e){
   if(tx.trim().charAt(0)==='{'){ e.preventDefault(); take(tx) }
 });
 $('#b-upd').addEventListener('click',function(){onboard(false); $('#onb').scrollIntoView({behavior:'smooth'})});
-$('#b-cp').addEventListener('click',function(){ if(RAW) copyText(JSON.stringify(RAW),'Données copiées : à coller sur un autre appareil') });
 function boot(){
   var seed=null; try{ seed=JSON.parse($('#seed').textContent) }catch(e){}
   var raw=restore(); if(!valid(raw)) raw=null;
   if(seed&&valid(seed)&&(!raw||new Date(seed.at)>new Date(raw.at))) raw=seed;
-  if(raw){ RAW=raw; var d=normalize(raw); if(d.subjects.some(function(s){return s.items.length})){ show(d); return } }
+  try{ DIFF=JSON.parse(localStorage.getItem(DKEY)) }catch(e){ DIFF=null }
+  if(raw){ RAW=raw; if(DIFF&&DIFF.at!==raw.at) DIFF=null; var d=normalize(raw); if(d.subjects.some(function(s){return s.items.length})){ show(d); return } }
   onboard(true);
 }
 boot();
