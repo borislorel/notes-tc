@@ -470,6 +470,17 @@ function fromDump(r){
 /* FROMDUMP END */
 var conv=function(r){return r&&r.v===2?fromDump(r):r};
 
+/* Rang estimé : part de la promotion qui te précède (0 à 1). Rang officiel de la matière si TOMUSS le donne,
+   sinon moyenne des rangs des évaluations, pondérée par leur poids. */
+function subPct(s){
+  var a=s.avg; if(!a) return null;
+  if(a.ref&&a.ref.pos&&a.ref.n) return a.ref.pos/a.ref.n;
+  var g=(s.items||[]).filter(function(i){return i.pos&&i.n&&i.stat!==false});
+  if(!g.length) return null;
+  var W=0,P=0; g.forEach(function(i){W+=i.w;P+=i.w*i.pos/i.n});
+  return W?P/W:null;
+}
+var topTxt=function(p){return p==null?null:'top '+Math.max(1,Math.round(p*100))+' %'};
 function avgOf(s){
   if(s.official) return {score:s.official.score,promo:s.official.promoAvg,med:s.official.med,complete:true,ref:s.official};
   var g=s.items.filter(function(i){return i.stat!==false});
@@ -483,13 +494,14 @@ function avgOf(s){
 function ueStats(d){
   var by={}; d.subjects.forEach(function(s){by[s.code]=s});
   return UES.map(function(u){
-    var codes=CATN[u.id]||[], W=0,S=0,P=0, wAll=0, fixW=0,fixS=0,nFix=0, provW=0,provS=0, n=0;
+    var codes=CATN[u.id]||[], pw=0,ps=0, W=0,S=0,P=0, wAll=0, fixW=0,fixS=0,nFix=0, provW=0,provS=0, n=0;
     codes.forEach(function(c){
       var k=cf(c,u.id), s=by[c]; wAll+=k;
+      if(s){var sp=subPct(s); if(sp!=null){pw+=k;ps+=k*sp}}
       if(s&&s.avg){ n++; W+=k; S+=k*s.avg.score; P+=k*s.avg.promo;
         if(s.avg.complete){fixW+=k;fixS+=k*s.avg.score;nFix++} else {provW+=k;provS+=k*s.avg.score} }
     });
-    return {u:u,n:n,total:codes.length,score:W?S/W:null,promo:W?P/W:null,wAll:wAll,fixW:fixW,fixS:fixS,nFix:nFix,provW:provW,provS:provS};
+    return {u:u,pct:pw?ps/pw:null,n:n,total:codes.length,score:W?S/W:null,promo:W?P/W:null,wAll:wAll,fixW:fixW,fixS:fixS,nFix:nFix,provW:provW,provS:provS};
   });
 }
 function general(st){
@@ -551,13 +563,14 @@ function hero(){
     var u=x.u;
     if(x.score==null) return '<div class="ue off"><div class="un"><span class="dot na"></span>'+esc(u.short)+'</div><div class="uv">–</div><div class="us">aucune note</div></div>';
     var dd=x.score-x.promo;
-    return '<div class="ue"><div class="un"><span class="dot '+tier(x.score)+'"></span>'+esc(u.short)+'</div><div class="uv">'+f2.format(x.score)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+x.n+'/'+x.total+' matières</div></div>';
+    return '<div class="ue"><div class="un"><span class="dot '+tier(x.score)+'"></span>'+esc(u.short)+'</div><div class="uv">'+f2.format(x.score)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+x.n+'/'+x.total+' matières</div>'+(x.pct!=null?'<div class="us tp">≈ '+topTxt(x.pct)+'</div>':'')+'</div>';
   }).join('');
+  var pcs=ST.filter(function(x){return x.pct!=null}).map(function(x){return x.pct}), gPct=pcs.length?mean(pcs):null;
   $('#hero').innerHTML=
    '<div><div class="lab">Moyenne des compétences</div>'+
    '<div class="big"><b>'+f2.format(base.me)+'</b><span>/20</span></div>'+
-   '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">Moyenne des '+(g?g.n+' compétence'+(g.n>1?'s notées':' notée'):'matières notées')+' · promotion '+f2.format(base.pr)+'</span></div></div>'+
-   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes de compétence calculées avec les coefficients officiels du S1 (livret d\'accueil), à partir des moyennes de matières. Pastille verte : 10 ou plus, orange : entre 8 et 10, rouge : sous 8.</div></div>';
+   '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">Moyenne des '+(g?g.n+' compétence'+(g.n>1?'s notées':' notée'):'matières notées')+' · promotion '+f2.format(base.pr)+'</span></div>'+(gPct!=null?'<div class="vs"><span class="pill up" style="background:rgba(255,255,255,.16);color:#fff">≈ '+topTxt(gPct)+' de la promotion</span><span class="note">estimation à partir des rangs de matières</span></div>':'')+'</div>'+
+   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes de compétence calculées avec les coefficients officiels du S1 (livret d\'accueil), à partir des moyennes de matières. Pastille verte : 10 ou plus, orange : entre 8 et 10, rouge : sous 8. « Top X % » est une estimation : TOMUSS ne donne pas de rang par compétence, il est calculé en moyennant tes rangs de matières avec les coefficients.</div></div>';
 }
 
 /* ---- Situation des compétences ---- */
