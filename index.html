@@ -163,12 +163,12 @@ button{font:inherit;color:inherit}
 </section>
 <section class="sec" id="sec-matieres">
   <h2>Par matière</h2>
-  <p class="sub">Moyenne de chaque matière, comparée à la moyenne de la promotion. Le signe ~ indique une moyenne provisoire, calculée sur les notes déjà publiées.</p>
+  
   <div class="tw"><table class="tb"><thead><tr><th>Matière</th><th>Moyenne</th><th>Promo</th><th>Écart</th><th class="hm">Rang</th><th class="hm">Notes</th></tr></thead><tbody id="tb"></tbody></table></div>
 </section>
 <section class="sec sim" id="sec-sim">
   <h2>Combien me faut-il ?</h2>
-  <p class="sub">Choisir un objectif pour voir la moyenne à obtenir sur le reste du semestre.</p>
+  
   <div id="sim"></div>
 </section>
 <style>
@@ -264,11 +264,11 @@ button{font:inherit;color:inherit}
 </style>
 <section class="sec" id="sec-stats">
   <h2>Statistiques</h2>
-  <p class="sub">Chaque note est comparée à la moyenne de l'ensemble des étudiants de la promotion qui l'ont obtenue.</p>
+  
   <div class="two" style="grid-template-columns:1fr">
     <div class="panel">
       <h3>Écart à la moyenne de la promotion</h3>
-      <p class="sub">En points sur 20, du plus favorable au moins favorable.</p>
+      
       <div class="dvx"><span></span><div><span>en dessous</span><span>au-dessus</span></div></div>
       <div id="dv"></div>
     </div>
@@ -310,6 +310,7 @@ button{font:inherit;color:inherit}
 </style>
 </div>
 <div id="sec-fun" hidden></div>
+<details class="about" id="about"></details>
 <p class="foot" id="foot"></p>
 </div>
 <style>
@@ -344,6 +345,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px;min-width:440px}
 @media (max-width:520px){.hm{display:none}.tb td,.tb th{padding:9px 8px}table.tb{min-width:0}.sim .row{grid-template-columns:1fr}.sim .row .need{text-align:left}.sim .row .need small{margin-top:2px}}
 .sim .two{margin-top:12px}
 .sim .tg{align-items:center}
+.about{margin:22px 0 0;font-size:13px;color:var(--ink2);border-top:1px solid var(--line);padding-top:12px}.about summary{cursor:pointer;font-weight:600}.about ul{margin:8px 0 0 18px;display:grid;gap:5px;max-width:80ch}
 .onb .two2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}.onb .two2>div{border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:12px 14px}.onb .two2 b{display:block;font-size:14px;font-weight:650}.onb .two2 span{display:block;font-size:13px;color:var(--ink2);margin-top:3px}@media(max-width:620px){.onb .two2{grid-template-columns:1fr}}
 </style>
 <style>
@@ -402,7 +404,7 @@ var CATN={}; Object.keys(COEF).forEach(function(c){ UES.forEach(function(u){ if(
 var HOME={}; Object.keys(CAT).forEach(function(c){var u=CAT[c][0]; (HOME[u]=HOME[u]||[]).push(c)});
 var cf=function(code,ue){var a=COEF[code]; return a?(a[UEIDX[ue]]||0):1};
 var fmtC=function(v){return String(v).replace('.',',')};
-var coefTxt=function(code){var a=COEF[code]; if(!a) return ''; return ' · coef '+a.map(function(v,i){return v?['marketing ','vente ','com. '][i]+fmtC(v):''}).filter(Boolean).join(', ')};
+var coefTxt=function(code){var a=COEF[code]; if(!a) return ''; return ' · coef '+a.map(fmtC).join(' / ')};
 var snOf=function(code){var c=CAT[code]; return c?c[1]:code};
 
 var D, ALL=[], SUBS=[], LEAF=[], BYKEY={}, RAW=null, ST=[], DIFF=null, NEWK={}, TARGET=10;
@@ -575,7 +577,7 @@ function hero(){
    '<div><div class="lab">Moyenne des compétences</div>'+
    '<div class="big"><b>'+f2.format(base.me)+'</b><span>/20</span></div>'+
    '<div class="vs"><span class="pill '+(up?'up':'down')+'">'+(up?'▲':'▼')+' '+sgn(d)+f2.format(Math.abs(d))+' pt par rapport à la promotion</span><span class="note">Moyenne des '+(g?g.n+' compétence'+(g.n>1?'s notées':' notée'):'matières notées')+' · promotion '+f2.format(base.pr)+'</span></div>'+(gPct!=null?'<div class="vs"><span class="pill up" style="background:rgba(255,255,255,.16);color:#fff">≈ '+topTxt(gPct)+' de la promotion</span>'+(gG!=null?'<span class="pill up" style="background:rgba(255,255,255,.16);color:#fff">'+tdTxt(gG,gGN)+'</span>':'')+'<span class="note">estimation à partir des rangs de matières</span></div>':'')+'</div>'+
-   '<div class="right"><div class="ues">'+ueCards+'</div><div class="legend">Moyennes de compétence calculées avec les coefficients officiels du S1 (livret d\'accueil), à partir des moyennes de matières. Pastille verte : 10 ou plus, orange : entre 8 et 10, rouge : sous 8. « Top X % » est une estimation : TOMUSS ne donne pas de rang par compétence, il est calculé en moyennant tes rangs de matières avec les coefficients.</div></div>';
+   '<div class="right"><div class="ues">'+ueCards+'</div>';
 }
 
 /* ---- Situation des compétences ---- */
@@ -592,7 +594,7 @@ function statut(){
   else if(thin.length){ kind='info'; title='Au-dessus de 10 pour l\'instant'; text='Mais '+thin.map(function(x){return esc(x.u.short)+' : '+x.n+' matière'+(x.n>1?'s':'')+' sur '+x.total+' notée'+(x.n>1?'s':'')}).join(', ')+' : trop peu de notes pour conclure.'+(unk?' '+unk+' compétence'+(unk>1?'s':'')+' sans note.':'') }
   else if(unk){ kind='info'; title='Compétences notées au-dessus de 10'; text=unk+' compétence'+(unk>1?'s':'')+' sans note pour l\'instant.' }
   else { kind='good'; title='Les 3 compétences sont à 10 ou plus'; text='Aucune alerte avec les notes actuelles.' }
-  box.innerHTML='<div class="stt '+kind+'"><div><b>'+title+'</b><p>'+text+'</p><p class="fine">Indicatif : notes encore incomplètes. Règle du livret d\'accueil, appliquée à l\'année (S1 et S2 ensemble) : 10 ou plus à au moins 2 compétences sur 3 et 8 ou plus à chacune. Le passage S1 vers S2 est de droit. Les trois compétences se compensent entre elles, et l\'IUT ne calcule pas de moyenne générale. Seul le jury décide.</p></div></div>';
+  box.innerHTML='<div class="stt '+kind+'"><div><b>'+title+'</b><p>'+text+'</p></div></div>';
 }
 
 /* ---- Nouveautés depuis l'export précédent ---- */
@@ -666,7 +668,7 @@ function table(){
     var a=s.avg, nPend=s.pending.length;
     if(!a) return '<tr class="no"><td>'+esc(s.sn)+'<small>'+esc(s.code)+coefTxt(s.code)+'</small></td><td colspan="5">pas encore de note</td></tr>';
     var d=a.score-a.promo;
-    return '<tr><td>'+esc(s.sn)+'<small>'+esc(s.code)+(a.complete?' · moyenne TOMUSS':' · provisoire')+coefTxt(s.code)+'</small></td>'+
+    return '<tr><td>'+esc(s.sn)+'<small>'+esc(s.code)+coefTxt(s.code)+'</small></td>'+
       '<td class="sc"><span class="dot '+tier(a.score)+'"></span><b>'+(a.complete?'':'~')+f2.format(a.score)+'</b></td>'+
       '<td>'+f2.format(a.promo)+'</td>'+
       '<td><span class="dl '+dcls(d)+'">'+dtxt(d)+'</span></td>'+
@@ -716,14 +718,12 @@ function sim(t){
     else if(need>20){txt='Hors de portée';sub='il faudrait '+f1.format(need)+' / 20'}
     else {txt='≥ '+f1.format(need);sub='à '+esc(p.label)}
     return '<div class="row"><div class="q">'+esc(s.sn)+'<small>'+esc(s.code)+' · '+esc(p.label)+', coef. '+f02.format(p.w)+' contre '+f02.format(Wg)+' déjà acquis</small></div><div class="need">'+txt+'<small>'+sub+'</small></div></div>';
-  }).join('')||'<p class="fine" style="margin:6px 0 4px">Aucune matière avec une seule évaluation restante pour l\'instant.</p>';
+  }).join('')||'<p class="fine" style="margin:6px 0 4px">Aucune pour l\'instant.</p>';
   var chips=[8,10,12,14].map(function(v){return '<button class="chip" type="button" data-t="'+v+'" aria-pressed="'+(v===T)+'">'+v+' / 20</button>'}).join('');
   $('#sim').innerHTML=
    '<div class="tg"><span class="fine" style="margin:0 6px 0 0">Objectif</span>'+chips+'</div>'+
-   '<div class="two"><div class="panel"><h3>Par compétence</h3><p class="sub">Moyenne à obtenir sur les matières qui n\'ont pas encore de moyenne finale, pour atteindre l\'objectif.</p>'+ueRows+
-   '<p class="fine">Calcul avec les coefficients officiels du S1 (livret d\'accueil). Une matière peut compter dans plusieurs compétences : ici elle est comptée dans chacune avec son coefficient.</p></div>'+
-   '<div class="panel"><h3>Par matière</h3><p class="sub">Note à obtenir à l\'évaluation restante pour atteindre l\'objectif dans la matière. Coefficients repris de TOMUSS.</p>'+subRows+
-   '<p class="fine">Uniquement les matières où il ne reste qu\'une évaluation à connaître.</p></div></div>';
+   '<div class="two"><div class="panel"><h3>Par compétence</h3>'+ueRows+'</div>'+
+   '<div class="panel"><h3>Par matière</h3>'+subRows+'</div></div>';
 }
 
 /* ---- Statistiques ---- */
@@ -747,7 +747,17 @@ function stats(){
 }
 
 function foot(){
-  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Les données reprennent l\'affichage de TOMUSS au moment de l\'export : elles n\'ont aucune valeur officielle et restent soumises à la validation des jurys. La moyenne d\'une matière est celle de TOMUSS lorsque la matière est complète, sinon la moyenne pondérée des notes publiées. Les moyennes de compétence utilisent les coefficients du S1 du livret d\'accueil 2026 ; elles ne remplacent pas le calcul du jury.';
+  $('#foot').textContent='Outil indépendant, non affilié à l\'IUT, à l\'université ni à TOMUSS. Sans valeur officielle : seul le jury décide.';
+  $('#about').innerHTML='<summary>Comment sont calculés ces chiffres</summary><ul>'+
+   '<li><b>Moyenne d\'une matière :</b> celle de TOMUSS quand la matière est complète, sinon moyenne pondérée des notes déjà publiées (signe ~).</li>'+
+   '<li><b>Moyenne d\'une compétence (UE) :</b> moyenne des matières avec les coefficients officiels du S1 (livret d\'accueil 2026). Une matière peut compter dans plusieurs UE, avec un coefficient différent dans chacune.</li>'+
+   '<li><b>Coef dans le tableau :</b> dans l\'ordre Marketing / Vente / Com. commerciale (0 = ne compte pas dans cette UE).</li>'+
+   '<li><b>Pastilles :</b> vert à 10 ou plus, orange entre 8 et 10, rouge sous 8.</li>'+
+   '<li><b>Moyenne des compétences :</b> moyenne simple des UE notées. Elle n\'a rien d\'officiel : l\'IUT ne calcule pas de moyenne générale.</li>'+
+   '<li><b>Top X % et rang dans le TD :</b> estimations. TOMUSS ne donne pas de rang par UE, il est calculé en moyennant tes rangs de matières avec les coefficients.</li>'+
+   '<li><b>Statut :</b> règle du livret, appliquée à l\'année (S1 et S2 ensemble) : 10 ou plus à au moins 2 compétences sur 3 et 8 ou plus à chacune, les 3 se compensent entre elles. Le passage S1 vers S2 est de droit. Plus de 5 demi-journées d\'absence injustifiées bloquent le calcul des UE.</li>'+
+   '<li><b>Combien me faut-il :</b> moyenne à obtenir sur les matières sans moyenne finale pour atteindre l\'objectif, avec les mêmes coefficients. Par matière : uniquement quand il ne reste qu\'une évaluation.</li>'+
+   '</ul>';
 }
 
 /* ---- Infobulle ---- */
