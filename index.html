@@ -448,6 +448,19 @@ function fromDump(r){
       }
     });
     if(!s.official&&fin)s.official=fin;
+    if(!s.official&&s.fill==null){
+      t.cols.forEach(function(x){
+        var c=x.c;
+        if(s.fill!=null||c.type!=='Moy'||!c.average_from||!c.average_from.length)return;
+        var Wg=0,Wp=0;
+        c.average_from.forEach(function(tt){
+          var y=byTitle[tt]; if(!y)return;
+          var w=parseFloat(y.c.weight)||1;
+          if(num(y.cell.value))Wg+=w;else Wp+=w;
+        });
+        if(Wg+Wp>0)s.fill=Wg/(Wg+Wp);
+      });
+    }
     if(!s.official&&!s.sim){
       t.cols.forEach(function(x){
         var c=x.c;
@@ -496,18 +509,26 @@ function avgOf(s){
 }
 
 /* Moyennes de compétence : moyenne pondérée des moyennes de matières. */
+/* Taux de remplissage d'une matière (0 à 1) : 1 si la moyenne TOMUSS est finale, sinon part du poids des évaluations déjà notées. */
+function fillOf(s){
+  if(!s||!s.avg) return 0;
+  if(s.avg.complete) return 1;
+  if(typeof s.fill==='number') return s.fill;
+  if(s.sim) return s.sim.Wg/(s.sim.Wg+s.sim.w);
+  return 1;
+}
 function ueStats(d){
   var by={}; d.subjects.forEach(function(s){by[s.code]=s});
   return UES.map(function(u){
-    var codes=CATN[u.id]||[], pw=0,ps=0, gw=0,gs=0,gN=0, W=0,S=0,P=0, wAll=0, fixW=0,fixS=0,nFix=0, provW=0,provS=0, n=0;
+    var codes=CATN[u.id]||[], covW=0, pw=0,ps=0, gw=0,gs=0,gN=0, W=0,S=0,P=0, wAll=0, fixW=0,fixS=0,nFix=0, provW=0,provS=0, n=0;
     codes.forEach(function(c){
       var k=cf(c,u.id), s=by[c]; wAll+=k;
       if(s){var sp=subPct(s); if(sp!=null){pw+=k;ps+=k*sp}
         var gp=subPct(s,true); if(gp!=null){gw+=k;gs+=k*gp; var gg=(s.avg.ref&&s.avg.ref.gn)||((s.items.filter(function(i){return i.gn})[0]||{}).gn)||0; if(gg>gN) gN=gg}}
-      if(s&&s.avg){ n++; W+=k; S+=k*s.avg.score; P+=k*s.avg.promo;
+      if(s&&s.avg){ n++; covW+=k*fillOf(s); W+=k; S+=k*s.avg.score; P+=k*s.avg.promo;
         if(s.avg.complete){fixW+=k;fixS+=k*s.avg.score;nFix++} else {provW+=k;provS+=k*s.avg.score} }
     });
-    return {u:u,pct:pw?ps/pw:null,gpct:gw?gs/gw:null,gN:gN,n:n,total:codes.length,score:W?S/W:null,promo:W?P/W:null,wAll:wAll,fixW:fixW,fixS:fixS,nFix:nFix,provW:provW,provS:provS};
+    return {u:u,cov:wAll?covW/wAll:0,pct:pw?ps/pw:null,gpct:gw?gs/gw:null,gN:gN,n:n,total:codes.length,score:W?S/W:null,promo:W?P/W:null,wAll:wAll,fixW:fixW,fixS:fixS,nFix:nFix,provW:provW,provS:provS};
   });
 }
 function general(st){
@@ -569,7 +590,7 @@ function hero(){
     var u=x.u;
     if(x.score==null) return '<div class="ue off"><div class="un"><span class="dot na"></span>'+esc(u.short)+'</div><div class="uv">–</div><div class="us">aucune note</div></div>';
     var dd=x.score-x.promo;
-    return '<div class="ue"><div class="un"><span class="dot '+tier(x.score)+'"></span>'+esc(u.short)+'</div><div class="uv">'+f2.format(x.score)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+x.n+'/'+x.total+' matières</div>'+(x.pct!=null?'<div class="us tp">≈ '+topTxt(x.pct)+'</div>'+(x.gpct!=null?'<div class="us tp">'+tdTxt(x.gpct,x.gN).replace(' dans le TD',' TD').replace('/ ','/ ')+'</div>':''):'')+'</div>';
+    return '<div class="ue"><div class="un"><span class="dot '+tier(x.score)+'"></span>'+esc(u.short)+'</div><div class="uv">'+f2.format(x.score)+'</div><div class="us"><span class="'+(dd>=0?'u':'dn')+'">'+(dd>=0?'▲':'▼')+' '+f1.format(Math.abs(dd))+'</span> · '+Math.round(x.cov*100)+' % noté</div>'+(x.pct!=null?'<div class="us tp">≈ '+topTxt(x.pct)+'</div>'+(x.gpct!=null?'<div class="us tp">'+tdTxt(x.gpct,x.gN).replace(' dans le TD',' TD').replace('/ ','/ ')+'</div>':''):'')+'</div>';
   }).join('');
   var pcs=ST.filter(function(x){return x.pct!=null}).map(function(x){return x.pct}), gPct=pcs.length?mean(pcs):null;
   var gcs=ST.filter(function(x){return x.gpct!=null}), gG=gcs.length?mean(gcs.map(function(x){return x.gpct})):null, gGN=gcs.length?Math.max.apply(null,gcs.map(function(x){return x.gN})):0;
@@ -752,6 +773,7 @@ function foot(){
    '<li><b>Moyenne d\'une matière :</b> celle de TOMUSS quand la matière est complète, sinon moyenne pondérée des notes déjà publiées (signe ~).</li>'+
    '<li><b>Moyenne d\'une compétence (UE) :</b> moyenne des matières avec les coefficients officiels du S1 (livret d\'accueil 2026). Une matière peut compter dans plusieurs UE, avec un coefficient différent dans chacune.</li>'+
    '<li><b>Coef dans le tableau :</b> dans l\'ordre Marketing / Vente / Com. commerciale (0 = ne compte pas dans cette UE).</li>'+
+   '<li><b>% noté (cartes d\'UE) :</b> part du coefficient de l\'UE déjà notée. Chaque matière compte au prorata du poids de ses évaluations déjà notées ; une matière terminée compte pour 100 %.</li>'+
    '<li><b>Pastilles :</b> vert à 10 ou plus, orange entre 8 et 10, rouge sous 8.</li>'+
    '<li><b>Moyenne des compétences :</b> moyenne simple des UE notées. Elle n\'a rien d\'officiel : l\'IUT ne calcule pas de moyenne générale.</li>'+
    '<li><b>Top X % et rang dans le TD :</b> estimations. TOMUSS ne donne pas de rang par UE, il est calculé en moyennant tes rangs de matières avec les coefficients.</li>'+
@@ -795,7 +817,7 @@ function normalize(raw){
     if(!items.length&&!s.official) return;
     var c=CAT[s.code], pend=s.sim?[{label:s.sim.label,w:s.sim.w}]:[];
     items.forEach(function(i){ i.short=i.label });
-    subs.push({id:s.code,code:s.code,sn:c?c[1]:s.name,kind:s.kind,ue:c?c[0]:null,name:c?c[2]:s.name,official:s.official||null,sim:s.sim||null,items:items,pending:pend});
+    subs.push({id:s.code,code:s.code,sn:c?c[1]:s.name,kind:s.kind,ue:c?c[0]:null,name:c?c[2]:s.name,official:s.official||null,sim:s.sim||null,fill:(typeof s.fill==='number'?s.fill:null),items:items,pending:pend});
   });
   var d=new Date(raw.at);
   return {meta:{student:(raw.name||'').replace(/\b([A-ZÉÈÀÂÊÎÔÛÇ]{2,})\b/g,function(w){return w[0]+w.slice(1).toLowerCase()}),group:raw.group?'TD '+raw.group:'',semester:[raw.sem,raw.year].filter(Boolean).join(' '),extracted:isNaN(d)?new Date().toISOString():d.toISOString(),source:'TOMUSS'},ues:UES,subjects:subs};
